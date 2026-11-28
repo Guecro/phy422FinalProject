@@ -1,4 +1,6 @@
 import numpy as np
+from collections.abc import Callable
+import matplotlib.pyplot as plt
 
 def SHO(x, v, omega):
     """Compute the time derivatives for a Simple Harmonic Oscillator (SHO).
@@ -324,3 +326,59 @@ def solve_verlet(
         v_points[i] = v_value
 
     return t_points, x_points, v_points
+
+def plot_integrators(
+    methods: Callable | list[Callable],
+    x0: float,
+    v0: float,
+    omega: float,
+    t_start: float,
+    t_stop: float,
+    num_steps: int,
+) -> None:
+    """Run and plot one or more SHO integrators alongside the exact solution."""
+    if callable(methods):
+        methods = [methods]
+
+    # High-resolution time grid for a smooth analytical curve
+    t_exact = np.linspace(t_start, t_stop, max(1000, num_steps * 5))
+    x_exact, v_exact, e_exact = exact_sho(t_exact, x0, v0, omega, t_start)
+
+    fig, axes = plt.subplots(1, 3, figsize=(16, 4.5))
+    ax_pos, ax_phase, ax_energy = axes
+
+    # Plot exact analytical reference first
+    ax_pos.plot(t_exact, x_exact, "k--", linewidth=1.5, label="Exact", zorder=10)
+    ax_phase.plot(x_exact, v_exact, "k--", linewidth=1.5, label="Exact", zorder=10)
+    ax_energy.plot(t_exact, e_exact, "k--", linewidth=1.5, label="Exact", zorder=10)
+
+    for method in methods:
+        t, x, v = method(x0, v0, omega, t_start, t_stop, num_steps)
+        energy = 0.5 * v**2 + 0.5 * (omega**2) * x**2
+        label = method.__name__
+
+        ax_pos.plot(t, x, label=label)
+        ax_phase.plot(x, v, label=label)
+        ax_energy.plot(t, energy, label=label)
+
+    ax_pos.set_title("Position vs. Time")
+    ax_pos.set_xlabel("Time $t$")
+    ax_pos.set_ylabel("Position $x(t)$")
+    ax_pos.grid(True, alpha=0.3)
+    ax_pos.legend()
+
+    ax_phase.set_title("Phase Space")
+    ax_phase.set_xlabel("Position $x$")
+    ax_phase.set_ylabel("Velocity $v$")
+    ax_phase.set_aspect("equal", adjustable="datalim")
+    ax_phase.grid(True, alpha=0.3)
+    ax_phase.legend()
+
+    ax_energy.set_title("Total Energy vs. Time")
+    ax_energy.set_xlabel("Time $t$")
+    ax_energy.set_ylabel("Energy $E(t)$")
+    ax_energy.grid(True, alpha=0.3)
+    ax_energy.legend()
+
+    plt.tight_layout()
+    plt.show()
