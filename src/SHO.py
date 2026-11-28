@@ -271,4 +271,36 @@ def solve_verlet(
     symplectic and time-reversible, keeping energy error bounded over long
     integrations.
     """
-    pass
+    if num_steps <= 0:
+        raise ValueError("num_steps must be positive")
+    if t_stop <= t_start:
+        raise ValueError("t_stop must be greater than t_start")
+
+    step_size = (t_stop - t_start) / num_steps
+    t_points = np.linspace(t_start, t_stop, num_steps, endpoint=False)
+    x_points = np.empty(num_steps, dtype=float)
+    v_points = np.empty(num_steps, dtype=float)
+
+    x_value = float(x0)
+    v_value = float(v0)
+
+    x_points[0] = x_value
+    v_points[0] = v_value
+
+    for i in range(1, num_steps):
+        # 1. Acceleration at the current position
+        _, a_curr = SHO(x_value, v_value, omega)
+
+        # 2. Full step in position
+        x_value += step_size * v_value + 0.5 * (step_size ** 2) * a_curr
+
+        # 3. Acceleration at the NEW position
+        _, a_next = SHO(x_value, v_value, omega)
+
+        # 4. Update velocity using the average of old and new accelerations
+        v_value += 0.5 * step_size * (a_curr + a_next)
+
+        x_points[i] = x_value
+        v_points[i] = v_value
+
+    return t_points, x_points, v_points
