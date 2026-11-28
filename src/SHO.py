@@ -1,6 +1,22 @@
 import numpy as np
 
 def SHO(x, v, omega):
+    """Compute the time derivatives for a Simple Harmonic Oscillator (SHO).
+
+    Parameters
+    ----------
+    x:
+        Current position.
+    v:
+        Current velocity.
+    omega:
+        Angular frequency of the motion.
+
+    Returns
+    -------
+    tuple[float, float]
+        Derivatives ``(dx_dt, dv_dt)`` at the current state.
+    """
     dx_dt = v
     dv_dt = -omega ** 2 * x
     return dx_dt, dv_dt
@@ -39,7 +55,8 @@ def solve_euler(
     Notes
     -----
     This is the forward Euler method, which has local truncation error of order
-    h^2 and cumulative global error of order h.
+    h^2 and cumulative global error of order h. It is non-symplectic, so total
+    mechanical energy drifts upward over time.
     """
     if num_steps <= 0:
         raise ValueError("num_steps must be positive")
@@ -77,6 +94,39 @@ def solve_rk4(
     t_stop: float,
     num_steps: int,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Integrate the SHO with the classical fourth-order Runge-Kutta (RK4) method.
+
+    Parameters
+    ----------
+    x0:
+        Initial position value x(t_start).
+    v0:
+        Initial velocity value v(t_start).
+    omega:
+        Angular frequency of the motion.
+    t_start:
+        Start of the integration interval.
+    t_stop:
+        End of the integration interval.
+    num_steps:
+        Number of uniform RK4 steps.
+
+    Returns
+    -------
+    tuple[np.ndarray, np.ndarray, np.ndarray]
+        Arrays ``(t_points, x_points, v_points)`` containing the stored solution values.
+
+    Notes
+    -----
+    This is the classical 4th-order Runge-Kutta method, which has local
+    truncation error of order h^5 and cumulative global error of order h^4.
+    It is non-symplectic, so energy will slowly drift over long integrations.
+    """
+    if num_steps <= 0:
+            raise ValueError("num_steps must be positive")
+    if t_stop <= t_start:
+        raise ValueError("t_stop must be greater than t_start")
+        
     step_size = (t_stop - t_start) / num_steps
     t_points = np.linspace(t_start, t_stop, num_steps, endpoint=False)
     x_points = np.empty(num_steps, dtype=float)
@@ -115,9 +165,110 @@ def solve_rk4(
     return t_points, x_points, v_points
 
 # Symplectic Euler
-def solve_euler_symplectic():
-    pass
+def solve_euler_symplectic(
+    x0: float,
+    v0: float,
+    omega: float,
+    t_start: float,
+    t_stop: float,
+    num_steps: int,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Integrate the SHO with the semi-implicit (symplectic) Euler method.
 
-# Velocity Verlet / leapfrog
-def solve_verlet():
+    Parameters
+    ----------
+    x0:
+        Initial position value x(t_start).
+    v0:
+        Initial velocity value v(t_start).
+    omega:
+        Angular frequency of the motion.
+    t_start:
+        Start of the integration interval.
+    t_stop:
+        End of the integration interval.
+    num_steps:
+        Number of uniform symplectic Euler steps.
+
+    Returns
+    -------
+    tuple[np.ndarray, np.ndarray, np.ndarray]
+        Arrays ``(t_points, x_points, v_points)`` containing the stored solution values.
+
+    Notes
+    -----
+    This is the first-order symplectic (semi-implicit) Euler method, which has
+    local truncation error of order h^2 and cumulative global error of order h.
+    Because it is symplectic, phase-space area is preserved and energy error
+    remains bounded over long integrations.
+    """
+    if num_steps <= 0:
+        raise ValueError("num_steps must be positive")
+    if t_stop <= t_start:
+        raise ValueError("t_stop must be greater than t_start")
+
+    step_size = (t_stop - t_start) / num_steps
+    t_points = np.linspace(t_start, t_stop, num_steps, endpoint=False)
+    x_points = np.empty(num_steps, dtype=float)
+    v_points = np.empty(num_steps, dtype=float)
+
+    x_value = float(x0)
+    v_value = float(v0)
+
+    x_points[0] = x_value
+    v_points[0] = v_value
+
+    for i in range(1, num_steps):
+        # 1. Get current acceleration dv_dt from current position
+        _, dv_dt = SHO(x_value, v_value, omega)
+
+        # 2. Update velocity first
+        v_value += step_size * dv_dt
+
+        # 3. Update position using the NEW velocity
+        x_value += step_size * v_value
+
+        x_points[i] = x_value
+        v_points[i] = v_value
+
+    return t_points, x_points, v_points
+
+# Velocity Verlet / Leapfrog
+def solve_verlet(
+    x0: float,
+    v0: float,
+    omega: float,
+    t_start: float,
+    t_stop: float,
+    num_steps: int,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Integrate the SHO with the Velocity Verlet method.
+
+    Parameters
+    ----------
+    x0:
+        Initial position value x(t_start).
+    v0:
+        Initial velocity value v(t_start).
+    omega:
+        Angular frequency of the motion.
+    t_start:
+        Start of the integration interval.
+    t_stop:
+        End of the integration interval.
+    num_steps:
+        Number of uniform Velocity Verlet steps.
+
+    Returns
+    -------
+    tuple[np.ndarray, np.ndarray, np.ndarray]
+        Arrays ``(t_points, x_points, v_points)`` containing the stored solution values.
+
+    Notes
+    -----
+    This is the second-order Velocity Verlet method, which has local truncation
+    error of order h^3 and cumulative global error of order h^2. It is both
+    symplectic and time-reversible, keeping energy error bounded over long
+    integrations.
+    """
     pass
