@@ -21,6 +21,26 @@ def SHO(x, v, omega):
     dv_dt = -omega ** 2 * x
     return dx_dt, dv_dt
 
+def exact_sho(
+    t: np.ndarray,
+    x0: float,
+    v0: float,
+    omega: float,
+    t_start: float,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Compute the exact analytical solution for the Simple Harmonic Oscillator.
+
+    Returns
+    -------
+    tuple[np.ndarray, np.ndarray, np.ndarray]
+        Arrays ``(x_exact, v_exact, energy_exact)`` evaluated at ``t``.
+    """
+    dt = t - t_start
+    x_exact = x0 * np.cos(omega * dt) + (v0 / omega) * np.sin(omega * dt)
+    v_exact = -x0 * omega * np.sin(omega * dt) + v0 * np.cos(omega * dt)
+    energy_exact = np.full_like(t, 0.5 * v0**2 + 0.5 * (omega**2) * x0**2, dtype=float)
+    return x_exact, v_exact, energy_exact
+
 # Explicit Euler - non-symplectic
 def solve_euler(
     x0: float,
