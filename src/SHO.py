@@ -1,7 +1,8 @@
 import numpy as np
 from collections.abc import Callable
 import matplotlib.pyplot as plt
-from matplotlib.animation import FuncAnimation
+from pathlib import Path
+from matplotlib.animation import FFMpegWriter, FuncAnimation, PillowWriter
 
 def SHO(x, v, omega):
     """Compute the time derivatives for a Simple Harmonic Oscillator (SHO).
@@ -382,7 +383,7 @@ def plot_integrators(
     ax_energy.legend()
 
     plt.tight_layout()
-    plt.show()
+    plt.savefig("output/sho_integrators.png")
     
 def animate_integrators(
     methods: Callable | list[Callable],
@@ -393,8 +394,9 @@ def animate_integrators(
     t_stop: float,
     num_steps: int,
     interval_ms: int = 30,
+    save_path: str | None = None,
+    show: bool = True,
 ) -> FuncAnimation:
-    """Animate particle motion, position, phase space, and energy over time."""
     if callable(methods):
         methods = [methods]
 
@@ -524,8 +526,90 @@ def animate_integrators(
         repeat=True,
     )
     plt.tight_layout()
-    plt.show()
+
+    if save_path is not None:
+        fps = max(1, round(1000 / interval_ms))
+        ext = Path(save_path).suffix.lower()
+
+        if ext == ".gif":
+            writer = PillowWriter(fps=fps)
+        elif ext == ".mp4":
+            writer = FFMpegWriter(fps=fps, bitrate=1800)
+        else:
+            raise ValueError(f"Unsupported extension '{ext}'. Use '.gif' or '.mp4'.")
+
+        anim.save(save_path, writer=writer, dpi=150)
+
+    if show:
+        plt.show()
+    else:
+        plt.close(fig)
+
     return anim
+
+def plot_convergence(
+    methods: Callable | list[Callable],
+    x0: float,
+    v0: float,
+    omega: float,
+    t_start: float,
+    t_stop: float,
+    step_counts: list[int] | np.ndarray,
+) -> None:
+    """Plot global position error vs. step size on a log-log scale.
+
+    Parameters
+    ----------
+    methods:
+        A single solver function or a list of solver functions.
+    x0:
+        Initial position value x(t_start).
+    v0:
+        Initial velocity value v(t_start).
+    omega:
+        Angular frequency of the motion.
+    t_start:
+        Start of the integration interval.
+    t_stop:
+        End of the integration interval.
+    step_counts:
+        Sequence of ``num_steps`` values to test (e.g., ``[100, 200, 400, 800, 1600]``).
+    """
+    if callable(methods):
+        methods = [methods]
+
+    step_counts = np.asarray(step_counts, dtype=int)
+    h_values = (t_stop - t_start) / step_counts
+
+    fig, ax = plt.subplots(figsize=(8, 6))
+
+    for method in methods:
+        errors = []
+        for n in step_counts:
+            t, x, _ = method(x0, v0, omega, t_start, t_stop, int(n))
+            x_exact, _, _ = exact_sho(t, x0, v0, omega, t_start)
+            max_error = np.max(np.abs(x - x_exact))
+            errors.append(max_error)
+
+        errors = np.asarray(errors)
+        # Estimate empirical order of accuracy from the log-log slope
+        slope = np.polyfit(np.log(h_values), np.log(errors), 1)[0]
+        ax.loglog(h_values, errors, "o-", label=f"{method.__name__} (slope ≈ {slope:.2f})")
+
+    # Add reference slope lines for O(h), O(h^2), and O(h^4)
+    h_ref = np.array([h_values.min(), h_values.max()])
+    for order, anchor in [(1, 1e0), (2, 1e-2), (4, 1e-6)]:
+        ref_line = anchor * (h_ref / h_ref[0]) ** order
+        ax.loglog(h_ref, ref_line, "k--", alpha=0.35, linewidth=1)
+        ax.text(h_ref[-1] * 1.05, ref_line[-1], f"$O(h^{order})$", va="center", fontsize=9, color="gray")
+
+    ax.set_title("Global Error Convergence (Log-Log)")
+    ax.set_xlabel("Step Size $h$")
+    ax.set_ylabel("Max Position Error $\\max|x - x_{\\mathrm{exact}}|$")
+    ax.grid(True, which="both", alpha=0.3)
+    ax.legend()
+    plt.tight_layout()
+    plt.savefig("output/sho_errorComparison.png")
 
 
 def main() -> None:
@@ -542,12 +626,18 @@ def main() -> None:
         solve_euler_symplectic,
         solve_verlet,
     ]
+    
+    step_counts = [100, 200, 400, 800, 1600]
+    plot_convergence(methods, x0, v0, omega, t_start, t_stop, step_counts)
 
-    # 1. Static comparison plots with exact analytical solution
     plot_integrators(methods, x0, v0, omega, t_start, t_stop, num_steps)
 
-    # 2. Animated dashboard (keep a reference to `anim` so it isn't garbage-collected)
-    _anim = animate_integrators(methods, x0, v0, omega, t_start, t_stop, num_steps, interval_ms=30)
+    animate_integrators(
+    methods, x0, v0, omega, t_start, t_stop, num_steps,
+    interval_ms=30,
+    save_path="output/sho_comparison.gif",
+    show=False,
+)
 
 
 if __name__ == "__main__":
