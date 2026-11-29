@@ -609,7 +609,7 @@ def plot_convergence(
     ax.grid(True, which="both", alpha=0.3)
     ax.legend()
     plt.tight_layout()
-    plt.savefig("output/sho_errorComparison.png")
+    plt.savefig("output/sho_convergence.png")
 
 
 def main() -> None:
@@ -635,7 +635,7 @@ def main() -> None:
     animate_integrators(
     methods, x0, v0, omega, t_start, t_stop, num_steps,
     interval_ms=30,
-    save_path="output/sho_comparison.gif",
+    save_path="output/sho_trajectories.gif",
     show=False,
 )
 
