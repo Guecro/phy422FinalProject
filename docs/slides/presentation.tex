@@ -1,0 +1,528 @@
+\documentclass[aspectratio=169]{beamer}
+
+% Load your custom MSU theme package
+\usepackage{msuSlides}
+\usepackage{multicol}
+\usepackage[draft]{animate}
+
+\graphicspath{{../../output/}}
+
+% Keep display equations compact inside Beamer blocks
+\AtBeginDocument{%
+  \setlength{\abovedisplayskip}{5pt plus 2pt minus 2pt}%
+  \setlength{\belowdisplayskip}{5pt plus 2pt minus 2pt}%
+  \setlength{\abovedisplayshortskip}{3pt plus 1pt minus 1pt}%
+  \setlength{\belowdisplayshortskip}{3pt plus 1pt minus 1pt}%
+}
+
+% Metadata configuration
+\presentationtitle{Computational Methods in Classical Mechanics:}
+\presentationsubtitle{Evaluating Symplectic and Non-Symplectic Integrators in Hamiltonian Systems}
+\department{Department of Physics and Astronomy, Michigan State University \\
+Stopped and ReAccelerated Beams Department, FRIB}
+\authorname{Guilherme Roda}
+% \advisor{Prof. Jane Doe}
+% \coadvisor{Prof. John Smith}
+\location{East Lansing, MI}
+\presentationdate{December 2026}
+
+\begin{document}
+
+% Viewing Disclaimer Slide
+\begin{frame}[plain, noframenumbering]
+    \vfill
+    \begin{center}
+        \begin{minipage}{0.82\textwidth}
+            \begin{alertblock}{Viewing Recommendation}
+                \vspace{0.4em}
+                This presentation contains interactive embedded animations created with the \LaTeX{} \texttt{animate} package.
+                \vspace{0.5em}
+
+                To view the animations properly, please open this PDF in \textbf{Adobe Acrobat Reader}. Browser-based PDF viewers and standard preview apps may display static frames only.
+                \vspace{0.4em}
+            \end{alertblock}
+        \end{minipage}
+    \end{center}
+    \vfill
+\end{frame}
+
+% Title Slide
+\begin{frame}[plain]
+    \titlepage
+\end{frame}
+
+% Outline
+\begin{frame}{Outline}
+    \small
+    \begin{multicols}{2}
+        \tableofcontents
+    \end{multicols}
+\end{frame}
+
+% ==============================================================================
+\section[Foundations]{Theoretical Foundations}
+% ==============================================================================
+
+\subsection{Hamiltonian Formalism}
+\begin{frame}{From Lagrangian Mechanics to Phase Space}
+    \small
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Legendre Transformation}
+                Naive substitution from $(q, \dot{q})$ to $(q, p)$ is non-invertible. The Legendre transform defines the Hamiltonian on $2n$-dimensional phase space:
+                \[
+                    p_i = \frac{\partial L}{\partial \dot{q}_i}, \qquad H(q,p,t) = \sum_{k=1}^{n} p_k \dot{q}_k - \overline{L}(q,p,t).
+                \]
+            \end{block}
+            \vspace{0.3em}
+            \footnotesize
+            Unlike the Jacobi integral on configuration space, $H(q,p,t)$ treats $q_i$ and $p_i$ as independent canonical variables~\cite{goldstein2002, lemos2018, msu_ws13}.
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Hamilton's Canonical Equations}
+                Matching $dH$ with the Euler-Lagrange equations yields $2n$ first-order ODEs:
+                \[
+                    \dot{q}_i = \frac{\partial H}{\partial p_i}, \qquad \dot{p}_i = -\frac{\partial H}{\partial q_i}.
+                \]
+            \end{block}
+            \begin{block}{Energy Conservation}
+                \[
+                    \frac{dH}{dt} = \frac{\partial H}{\partial t} = -\frac{\partial L}{\partial t}.
+                \]
+                For autonomous systems ($\partial H / \partial t = 0$), total mechanical energy $H$ is strictly conserved.
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\subsection{Symplectic Geometry and the Virial Theorem}
+\begin{frame}{Liouville's Theorem, Symplecticity, and Bounded Motion}
+    \small
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Symplectic Phase-Space Flow}
+                Writing $z = (q, p)$ and $J = \begin{pmatrix} 0 & I_n \\ -I_n & 0 \end{pmatrix}$, the flow Jacobian $M = \frac{\partial \Phi_t}{\partial z_0}$ satisfies
+                \[
+                    M^\top J M = J \implies \det M = 1.
+                \]
+                By \textbf{Liouville's Theorem}, phase-space volume is strictly invariant under Hamiltonian flow~\cite{goldstein2002, msu_ws13}.
+            \end{block}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Virial Theorem}
+                For bounded phase-space trajectories, setting $G(t) = \sum_i p_i q_i$ with $\langle \dot{G} \rangle = 0$ yields
+                \[
+                    \left\langle \sum_i q_i \frac{\partial H}{\partial q_i} \right\rangle = \left\langle \sum_i p_i \frac{\partial H}{\partial p_i} \right\rangle.
+                \]
+                For $V(r) = A r^n$: $2\langle T \rangle = n\langle V \rangle$, giving $\langle T \rangle = \langle V \rangle$ (SHO) and $E = -\langle T \rangle = \frac{1}{2}\langle V \rangle$ (Kepler) \cite{msu_ws13}.
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\subsection{Why Standard Solvers Fail}
+\begin{frame}{Secular Drift vs. Shadow Hamiltonians}
+    \small
+    \begin{alertblock}{Failure of Standard ODE Solvers}
+        Discretizing time with generic solvers (Explicit Euler, RK4) breaks $M^\top J M = J$. Local truncation errors accumulate unidirectionally, causing secular energy drift, artificial damping, or exponential blow-up.
+    \end{alertblock}
+    \vspace{0.3em}
+    \begin{block}{Operator Splitting and Shadow Hamiltonians}
+        For separable $H(q,p) = T(p) + V(q)$, composing exact drift steps $e^{h\mathcal{L}_T}$ and kick steps $e^{h\mathcal{L}_V}$ forms a canonical map ($\det M = 1$). By Baker-Campbell-Hausdorff, a $p$-th order symplectic scheme follows a nearby \textbf{shadow Hamiltonian} exactly:
+        \[
+            \tilde{H}(q, p; h) = H(q, p) + h^p H_p(q, p) + \mathcal{O}(h^{p+1}),
+        \]
+        keeping physical energy error bounded within $\mathcal{O}(h^p)$ over arbitrarily long times \cite{berz2014}.
+    \end{block}
+\end{frame}
+
+% ==============================================================================
+\section[Integrators]{Mathematical Breakdown of Integrators}
+% ==============================================================================
+
+\subsection{Non-Symplectic vs. Symplectic Formulations}
+\begin{frame}{Four Explicit Numerical Schemes}
+    \footnotesize
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{alertblock}{Non-Symplectic Benchmarks}
+                \textbf{1. Explicit Euler} ($\mathcal{O}(h)$, 1 force eval/step):
+                \[
+                    q_{n+1} = q_n + h\frac{p_n}{m}, \quad p_{n+1} = p_n - h V'(q_n).
+                \]
+                \textbf{2. Classical RK4} ($\mathcal{O}(h^4)$, 4 force evals/step):
+                \[
+                    y_{n+1} = y_n + \frac{1}{6}(k_1 + 2k_2 + 2k_3 + k_4),
+                \]
+                with $k_1 = h f(y_n)$, $k_2 = h f(y_n + \frac{1}{2}k_1)$, $k_3 = h f(y_n + \frac{1}{2}k_2)$, $k_4 = h f(y_n + k_3)$ \cite{newman2012}.
+            \end{alertblock}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Symplectic Schemes ($\det M = 1$)}
+                \textbf{3. Symplectic Euler} ($\mathcal{O}(h)$, $e^{h\mathcal{L}_T}e^{h\mathcal{L}_V}$):
+                \[
+                    p_{n+1} = p_n - h V'(q_n), \quad q_{n+1} = q_n + h\frac{p_{n+1}}{m}.
+                \]
+                \textbf{4. Velocity Verlet} ($\mathcal{O}(h^2)$, $e^{\frac{h}{2}\mathcal{L}_V}e^{h\mathcal{L}_T}e^{\frac{h}{2}\mathcal{L}_V}$):
+                \begin{align*}
+                    q_{n+1} &= q_n + h v_n + \tfrac{1}{2}h^2 a(q_n), \\
+                    v_{n+1} &= v_n + \tfrac{1}{2}h \bigl(a(q_n) + a(q_{n+1})\bigr).
+                \end{align*}
+                Time-reversible; 1 new force eval/step \cite{newman2012}.
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\subsection{Properties and Implementation}
+\begin{frame}{Theoretical Summary of Investigated Integrators}
+    \centering
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{@{}lccccc>{\raggedright\arraybackslash}p{3.2cm}@{}}
+    \toprule
+    \textbf{Method} & \textbf{Global} & \textbf{Local} & \textbf{Evals/Step} & \textbf{Symplectic} & \textbf{Time-Rev.} & \textbf{Long-Term Energy} \\
+    \midrule
+    Explicit Euler   & $\mathcal{O}(h)$   & $\mathcal{O}(h^2)$ & 1 & No  & No  & Exponential growth \\
+    Symplectic Euler & $\mathcal{O}(h)$   & $\mathcal{O}(h^2)$ & 1 & Yes & No  & $\mathcal{O}(h)$ bounded oscillation \\
+    Velocity Verlet  & $\mathcal{O}(h^2)$ & $\mathcal{O}(h^3)$ & 1 & Yes & Yes & $\mathcal{O}(h^2)$ bounded oscillation \\
+    Classical RK4    & $\mathcal{O}(h^4)$ & $\mathcal{O}(h^5)$ & 4 & No  & No  & Secular decay \\
+    \bottomrule
+    \end{tabular}
+    \vspace{0.5em}
+    \begin{block}{Computational Diagnostic Pipeline}
+        Modular Python scripts (\texttt{SHO.py}, \texttt{kepler.py}, \texttt{pendulum.py}) using NumPy, SciPy, and Matplotlib compare trajectories, phase-space portraits, energy and geometric invariants, synchronized animations, and log-log global convergence $\mathcal{E}(h) = \max_n \|y_n^{\text{num}} - y(t_n)^{\text{exact}}\|$.
+    \end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Minimal Structural Change in Code: Euler vs. Verlet}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{alertblock}{Explicit Euler (Non-Symplectic)}
+\begin{lstlisting}[language=Python, basicstyle=\ttfamily\scriptsize]
+for i in range(1, num_steps):
+    a = accel(q[i - 1])
+    q[i] = q[i - 1] + h * v[i - 1]
+    v[i] = v[i - 1] + h * a
+\end{lstlisting}
+            \end{alertblock}
+            \begin{block}{Symplectic Euler (Area-Preserving)}
+\begin{lstlisting}[language=Python, basicstyle=\ttfamily\scriptsize]
+for i in range(1, num_steps):
+    a = accel(q[i - 1])
+    v[i] = v[i - 1] + h * a
+    q[i] = q[i - 1] + h * v[i]
+\end{lstlisting}
+            \end{block}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Velocity Verlet (1 Force Eval/Step)}
+\begin{lstlisting}[language=Python, basicstyle=\ttfamily\scriptsize]
+a_curr = accel(q[0])
+for i in range(1, num_steps):
+    q[i] = (q[i - 1] + h * v[i - 1]
+            + 0.5 * h**2 * a_curr)
+    a_next = accel(q[i])
+    v[i] = (v[i - 1]
+            + 0.5 * h * (a_curr + a_next))
+    a_curr = a_next
+\end{lstlisting}
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ==============================================================================
+\section[SHO]{System 1: Simple Harmonic Oscillator}
+% ==============================================================================
+
+\subsection{Analytical Formulation and Discrete Invariants}
+\begin{frame}{Simple Harmonic Oscillator: Exact Discrete Analysis}
+    \footnotesize
+    From $H = \frac{p^2}{2m} + \frac{1}{2}m\omega^2 q^2$, phase-space orbits are closed ellipses with $\langle T \rangle = \langle V \rangle = E/2$. Setting $m = 1$, linearity reduces each scheme to a constant $2\times 2$ matrix $z_{n+1} = M z_n$:
+    \vspace{0.2em}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{alertblock}{Non-Symplectic Behavior}
+                \textbf{Explicit Euler:} $\det M_{\text{EE}} = 1 + \omega^2 h^2 > 1$:
+                \[
+                    E_n = (1 + \omega^2 h^2)^n E_0 \approx E_0 e^{\omega^2 h t_n}.
+                \]
+                \textbf{Classical RK4:} For $0 < \omega h < 2\sqrt{2}$:
+                \[
+                    |R(i\omega h)|^2 = 1 - \frac{1}{72}(\omega h)^6 + \mathcal{O}(h^8) < 1.
+                \]
+                Mimics an underdamped oscillator spiraling inward.
+            \end{alertblock}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Exact Shadow Hamiltonians ($\omega h < 2$)}
+                \textbf{Symplectic Euler} (tilted ellipse):
+                \[
+                    \tilde{H}_{\text{SE}} = \frac{1}{2}p^2 + \frac{1}{2}\omega^2 q^2 - \frac{1}{2}h\omega^2 qp.
+                \]
+                \textbf{Velocity Verlet} (symmetric ellipse):
+                \[
+                    \tilde{H}_{\text{VV}} = \frac{1}{2}p^2 + \frac{1}{2}\omega^2\!\left(1 - \frac{\omega^2 h^2}{4}\right)q^2.
+                \]
+                Time-reversibility removes the $\mathcal{O}(h)$ cross-term.
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\subsection{Trajectories, Animation, and Energy Diagnostics}
+\begin{frame}{SHO: Combined Benchmark ($q_0 = 1$, $p_0 = 0$, $\omega = 1$, $h = 0.1$)}
+    \centering
+    \includegraphics[width=0.96\textwidth, height=0.64\textheight, keepaspectratio]{sho_integrators.png}\\[0.2em]
+    \footnotesize
+    Explicit Euler spirals outward and gains over $600\%$ of its initial energy by $t = 20$, compressing the vertical energy axis for the other schemes.
+\end{frame}
+
+\begin{frame}{SHO: Synchronized Trajectory and Energy Animation}
+    \centering
+    \animategraphics[loop, controls, height=0.60\textheight]{15}{frames/sho/frame_}{000}{049}\\[0.2em]
+    \footnotesize
+    Interactive animation (open in Adobe Acrobat Reader or Okular) showing 1D motion, phase space, and energy drift.
+\end{frame}
+
+\begin{frame}{SHO: Global Convergence and Individual Energy Drift}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \centering
+            \includegraphics[width=\textwidth, height=0.56\textheight, keepaspectratio]{sho_convergence.png}\\[0.2em]
+            \scriptsize
+            Empirical log-log slopes confirm $\mathcal{O}(h)$, $\mathcal{O}(h^2)$, and $\mathcal{O}(h^4)$ global scaling.
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \centering
+            \includegraphics[width=\textwidth, height=0.56\textheight, keepaspectratio]{sho_individual_energy.png}\\[0.2em]
+            \scriptsize
+            Independent scales expose bounded $\mathcal{O}(h)$ and $\mathcal{O}(h^2)$ oscillations vs. RK4's monotonic $\sim 10^{-8}$ decay.
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ==============================================================================
+\section[Kepler]{System 2: Planar Kepler Problem}
+% ==============================================================================
+
+\subsection{Analytical Structure and Geometric Invariants}
+\begin{frame}{Planar Kepler Problem: Hamiltonian and Invariants}
+    \footnotesize
+    In reduced units ($m = 1$, $\mu = GM = 1$), the central-force Hamiltonian and equations of motion are:
+    \[
+        H(x, y, p_x, p_y) = \frac{p_x^2 + p_y^2}{2} - \frac{\mu}{\sqrt{x^2 + y^2}}, \qquad \dot{\mathbf{r}} = \mathbf{p}, \quad \dot{\mathbf{p}} = -\frac{\mu\mathbf{r}}{\|\mathbf{r}\|^3}.
+    \]
+    \begin{columns}[T]
+        \begin{column}{0.47\textwidth}
+            \begin{block}{Benchmark Setup ($a = 1.0$, $e = 0.6$)}
+                Initialized at perihelion ($r_{\min} = 0.4$) where speed and force peak sharply:
+                \[
+                    \mathbf{r}_0 = (a(1-e),\, 0), \quad \mathbf{p}_0 = \left(0,\, \sqrt{\frac{\mu}{a}\frac{1+e}{1-e}}\right).
+                \]
+                Exact reference $\mathbf{r}_{\text{exact}}(t)$ solved via Newton-Raphson on Kepler's equation ($10^{-14}$ tol.).
+            \end{block}
+        \end{column}
+        \begin{column}{0.50\textwidth}
+            \begin{block}{Exact Geometric Invariants}
+                \begin{itemize}
+                    \item \textbf{Energy \& Virial:} $E_0 = -\frac{\mu}{2a} = -\langle T \rangle = \frac{1}{2}\langle V \rangle$.
+                    \item \textbf{Angular Momentum:} $L_z = x p_y - y p_x$ (conserved to $\sim 10^{-15}$ by symplectic schemes).
+                    \item \textbf{Laplace-Runge-Lenz Vector:} $\mathbf{A} = \mathbf{p} \times \mathbf{L} - \mu\mathbf{r}/\|\mathbf{r}\|$; drift in $\varpi = \operatorname{atan2}(A_y, A_x)$ measures artificial perihelion precession.
+                \end{itemize}
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\subsection{Short-Term and Long-Term Orbital Benchmarks}
+\begin{frame}{Kepler: 10-Orbit Comparison (All Four Integrators)}
+    \centering
+    \includegraphics[width=0.96\textwidth, height=0.63\textheight, keepaspectratio]{kepler_all_10orbits.png}\\[0.2em]
+    \footnotesize
+    Over 10 orbits ($200$ steps/orbit), Explicit Euler absorbs large energy kicks at perihelion and rapidly escapes.
+\end{frame}
+
+\begin{frame}{Kepler: 5-Orbit Interactive Animation}
+    \centering
+    \animategraphics[loop, controls, height=0.60\textheight]{15}{frames/kepler/frame_}{000}{049}\\[0.2em]
+    \footnotesize
+    Synchronized orbital motion and relative energy error over 5 revolutions ($a = 1.0$, $e = 0.6$).
+\end{frame}
+
+\begin{frame}{Kepler: 200-Orbit Long-Term Stability Benchmark}
+    \centering
+    \includegraphics[width=0.96\textwidth, height=0.63\textheight, keepaspectratio]{kepler_long_200orbits.png}\\[0.2em]
+    \footnotesize
+    Over 200 orbits ($100$ steps/orbit), RK4 loses energy and $L_z$ monotonically, while both symplectic schemes conserve $L_z$ to machine precision and bound energy error.
+\end{frame}
+
+\begin{frame}{Kepler: Global Convergence and Individual Orbital Portraits}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \centering
+            \includegraphics[width=\textwidth, height=0.56\textheight, keepaspectratio]{kepler_convergence.png}\\[0.2em]
+            \scriptsize
+            Two-orbit log-log global Euclidean position error scaling.
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \centering
+            \includegraphics[width=\textwidth, height=0.56\textheight, keepaspectratio]{kepler_individual_orbits.png}\\[0.2em]
+            \scriptsize
+            200-orbit portraits: Symplectic Euler rosette precession, Verlet's tight ellipse, and RK4's inward spiral.
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ==============================================================================
+\section[Pendulum]{System 3: Nonlinear Pendulum}
+% ==============================================================================
+
+\subsection{Phase-Space Topology and Separatrix}
+\begin{frame}{Nonlinear Pendulum: Saddle Points and the Separatrix}
+    \small
+    From $L = \frac{1}{2}ml^2\dot{\phi}^2 + mgl\cos\phi$ and $p = ml^2\dot{\phi}$, the Hamiltonian and equations of motion ($m = l = \omega_0 = 1$) are:
+    \[
+        H(\phi, p) = \frac{p^2}{2} - \omega_0^2\cos\phi, \qquad \dot{\phi} = p, \qquad \dot{p} = -\omega_0^2\sin\phi.
+    \]
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Separatrix Boundary}
+                Unstable saddle points occur at $\phi = (2k+1)\pi$, $p = 0$ with $E_{\text{sep}} = +\omega_0^2$:
+                \[
+                    p = \pm 2\omega_0 \cos\!\left(\frac{\phi}{2}\right).
+                \]
+                Separates bounded libration ($E < \omega_0^2$) from unbounded rotation ($E > \omega_0^2$) \cite{msu_ws13}.
+            \end{block}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Exact Nonlinear Period}
+                Released from rest at $\phi_0 \in (0, \pi)$:
+                \[
+                    T = \frac{4}{\omega_0} K(k^2), \qquad k = \sin\!\left(\frac{\phi_0}{2}\right).
+                \]
+                As $\phi_0 \to \pi$, $k \to 1$ and $T$ diverges, making near-separatrix motion acutely sensitive to energy error.
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\subsection{Near-Separatrix Stress Test}
+\begin{frame}{Pendulum: Near-Separatrix Diagnostics ($\phi_0 = 0.95\pi$, $3T$)}
+    \centering
+    \includegraphics[width=0.96\textwidth, height=0.63\textheight, keepaspectratio]{pendulum_separatrix.png}\\[0.2em]
+    \footnotesize
+    Explicit Euler injects enough artificial energy on its first swing to cross $E_{\text{sep}} = 1$, triggering an unphysical transition into rotation.
+\end{frame}
+
+\begin{frame}{Pendulum: Interactive Near-Separatrix Animation}
+    \centering
+    \animategraphics[loop, controls, height=0.60\textheight]{15}{frames/pendulum/frame_}{000}{049}\\[0.2em]
+    \footnotesize
+    Two-period animation of bob motion, angle, phase-space separatrix, and total energy ($\phi_0 = 0.95\pi$).
+\end{frame}
+
+\begin{frame}{Pendulum: Convergence and Individual Phase Portraits}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \centering
+            \includegraphics[width=\textwidth, height=0.56\textheight, keepaspectratio]{pendulum_convergence.png}\\[0.2em]
+            \scriptsize
+            Log-log global angle error scaling at moderate amplitude ($\phi_0 = 2.0\text{ rad}$).
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \centering
+            \includegraphics[width=\textwidth, height=0.56\textheight, keepaspectratio]{pendulum_individual_phase.png}\\[0.2em]
+            \scriptsize
+            Individual portraits: Symplectic Euler \& Verlet remain librational; RK4 gradually damps inward.
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% ==============================================================================
+\section[Applications]{Real-World Applications and Synthesis}
+% ==============================================================================
+
+\subsection{Beam Dynamics at FRIB}
+\begin{frame}{Real-World Relevance: Beam Dynamics and Storage Rings}
+    \footnotesize
+    \begin{columns}[T]
+        \begin{column}{0.51\textwidth}
+            \begin{block}{Hamiltonian Transport in Accelerators}
+                Charged-particle beams in magnetic transport lines, linacs, and storage rings (such as at FRIB) evolve under a Hamiltonian where path length $s$ plays the role of time \cite{berz2014}.
+                \vspace{0.3em}
+                \begin{itemize}
+                    \item \textbf{Emittance Conservation:} By Liouville's Theorem, the 6D phase-space volume (beam emittance) is conserved through conservative magnetic optics.
+                    \item \textbf{Multi-Turn Tracking:} Over $10^6$--$10^9$ turns, even tiny RK4 contraction causes artificial emittance damping or fake beam loss.
+                \end{itemize}
+            \end{block}
+        \end{column}
+        \begin{column}{0.45\textwidth}
+            \begin{alertblock}{Why Symplectic Tracking Matters}
+                Just as Explicit Euler crossed the pendulum separatrix, non-symplectic tracking near nonlinear magnetic resonances can artificially push particles outside the \textbf{dynamic aperture}.
+            \end{alertblock}
+            \vspace{0.2em}
+            \begin{block}{Drift-Kick Splitting}
+                Accelerator codes model magnets as symplectic drift-kick maps (generalizations of Velocity Verlet) to preserve phase-space structure \cite{berz2014}.
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\subsection{Cross-System Synthesis and Conclusions}
+\begin{frame}{Cross-System Comparison of Integrator Behavior}
+    \centering
+    \scriptsize
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{@{}p{2.1cm}p{3.0cm}p{4.0cm}p{3.6cm}@{}}
+    \toprule
+    \textbf{System} & \textbf{Explicit Euler} & \textbf{Symplectic Euler / Verlet} & \textbf{Classical RK4} \\
+    \midrule
+    SHO ($h = 0.1$) & Exact $(1+\omega^2 h^2)^n E_0$ blow-up. & Exact shadow ellipses $\tilde{H}_{\text{SE}}$ (tilted) and $\tilde{H}_{\text{VV}}$ (symmetric). & High short-term precision; damped-like $(1-\frac{1}{72}(\omega h)^6)$ decay. \\
+    \addlinespace
+    Kepler ($e = 0.6$) & Rapid outward spiral and escape. & Machine-precision $L_z$; bounded $E$; Verlet suppresses LRL precession. & Accurate over $\sim 10$ orbits; secular $E, L_z$ decay and inward spiral over 200 orbits. \\
+    \addlinespace
+    Pendulum ($\phi_0 = 0.95\pi$) & Crosses $E_{\text{sep}}$ at saddle point into rotation. & Respects separatrix boundary; remains in bounded libration. & Low short-term phase error; long-term amplitude damping. \\
+    \bottomrule
+    \end{tabular}
+    \vspace{0.4em}
+    \begin{block}{Key Takeaway}
+        Local truncation order alone is insufficient for conservative mechanics. At equal cost (4 force evals/step), running \textbf{Velocity Verlet} at $h/4$ cuts its energy error by $16\times$ while preserving exact phase-space geometry, angular momentum, and long-term stability.
+    \end{block}
+\end{frame}
+
+\subsection{References}
+\begin{frame}{References}
+    \scriptsize
+    \begin{thebibliography}{5}
+
+    \bibitem{goldstein2002}
+    H.~Goldstein, C.~Poole, and J.~Safko,
+    \textit{Classical Mechanics}, 3rd ed.,
+    Addison-Wesley, San Francisco (2002).
+
+    \bibitem{lemos2018}
+    N.~A.~Lemos,
+    \textit{Analytical Mechanics},
+    Cambridge University Press, Cambridge (2018).
+
+    \bibitem{msu_ws13}
+    H.~Hergert (course instructed by S.~Lund),
+    \textit{PHY422/820: Classical Mechanics, Worksheet \#13: Hamiltonian Mechanics},
+    Department of Physics and Astronomy, Michigan State University (Fall 2026).
+
+    \bibitem{newman2012}
+    M.~Newman,
+    \textit{Computational Physics},
+    CreateSpace Independent Publishing Platform (2012).
+
+    \bibitem{berz2014}
+    M.~Berz, K.~Makino, and W.~Wan,
+    \textit{An Introduction to Beam Physics},
+    CRC Press, Boca Raton (2014).
+
+    \end{thebibliography}
+\end{frame}
+
+\end{document}

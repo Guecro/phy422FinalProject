@@ -1,0 +1,231 @@
+% ==============================================================================
+% MSU CUSTOM BEAMER PRESENTATION PACKAGE (msuSlides.sty)
+% ==============================================================================
+\NeedsTeXFormat{LaTeX2e}[1994/06/01]
+\ProvidesPackage{msuSlides}[2026/10/08 MSU Custom Beamer Theme Package]
+
+% ------------------------------------------------------------------------------
+% 1. REQUIRED PACKAGES & FONTS
+% ------------------------------------------------------------------------------
+\RequirePackage{lmodern}
+\RequirePackage[T1]{fontenc}
+\RequirePackage[utf8]{inputenc}
+\RequirePackage[english]{babel} % Standard English language setup
+
+% Styling and Color Support
+\RequirePackage{xcolor,colortbl}
+\RequirePackage{graphicx}
+\RequirePackage{microtype}
+\RequirePackage{hyperref}
+
+% Layout, Tables, and Figures
+\RequirePackage{subfig}
+\RequirePackage{url}
+\RequirePackage{placeins}
+\RequirePackage{multirow}
+\RequirePackage[figuresright]{rotating}
+\RequirePackage{tabularx}
+\RequirePackage{booktabs}
+\RequirePackage{bigstrut}
+\RequirePackage{caption}
+\RequirePackage{newfloat}
+
+% Math and Chemistry Support
+\RequirePackage{chemfig}
+\RequirePackage{amsmath}
+\RequirePackage{amssymb}
+\RequirePackage{bigints}
+
+% Code Listing Formatting
+\RequirePackage{listingsutf8}
+\RequirePackage{etoolbox}
+\RequirePackage[final]{pdfpages}
+
+% Beamer Enhancements & TikZ Graphics
+\RequirePackage{beamerthemesplit}
+\RequirePackage{pgfpages}
+\RequirePackage[english,hyperpageref]{backref}
+\RequirePackage{tikz}
+\RequirePackage{tkz-euclide}
+\RequirePackage{caladea,carlito}
+
+% TikZ Libraries for Diagrams
+\usetikzlibrary{automata, arrows.meta, positioning, shapes}
+
+% Set default document font to Sans-Serif
+\renewcommand{\familydefault}{\sfdefault}
+
+% ------------------------------------------------------------------------------
+% 2. PACKAGE OPTIONS & THEME SELECTION
+% ------------------------------------------------------------------------------
+\DeclareOption{hideSubsectionTitle}{
+    \ifdefined\hidesubsections
+    \else
+        \newcommand{\hidesubsections}{}
+    \fi
+}
+\ProcessOptions\relax
+
+\ifdefined\hidesubsections
+    \usetheme{Frankfurt}
+\else
+    \usetheme{Darmstadt}
+\fi
+
+% ------------------------------------------------------------------------------
+% 3. MSU COLOR PALETTE DEFINITIONS
+% ------------------------------------------------------------------------------
+% Official Michigan State Green & Accent Colors
+\definecolor{MSUGreen}{RGB}{24, 69, 59}         % MSU Primary Spartan Green (#18453B)
+\definecolor{MSUDarkGreen}{RGB}{12, 38, 32}     % Header contrast green
+\definecolor{MSUAccentGreen}{RGB}{0, 132, 61}   % Accent green
+\definecolor{MSULightGray}{RGB}{240, 243, 241}  % Block background gray
+\definecolor{MSUDarkGray}{RGB}{51, 51, 51}     % Body text gray
+\definecolor{MSUAlert}{RGB}{180, 40, 40}        % Alert red
+
+% Code syntax highlighting colors
+\definecolor{codeComment}{RGB}{120, 120, 120}
+\definecolor{codeString}{RGB}{180, 80, 0}
+\definecolor{codeKeyword}{RGB}{24, 69, 59}
+
+% ------------------------------------------------------------------------------
+% 4. CODE LISTINGS SETUP
+% ------------------------------------------------------------------------------
+\lstset{
+    inputencoding=utf8/latin1,
+    numbers=left,
+    stepnumber=1,
+    firstnumber=1,
+    numberstyle=\footnotesize,
+    extendedchars=true,
+    breaklines=true,
+    lineskip=0pt,
+    frame=tb,
+    basicstyle=\ttfamily\footnotesize,
+    showstringspaces=false,
+    stringstyle=\color{codeString},
+    commentstyle=\color{codeComment},
+    keywordstyle=\color{codeKeyword}
+}
+
+\newcolumntype{Y}{>{\centering\arraybackslash}X}
+
+% ------------------------------------------------------------------------------
+% 5. CUSTOM METADATA COMMANDS (ENGLISH)
+% ------------------------------------------------------------------------------
+\newcommand{\presentationtitle}[1]{\def\@titleLabel{#1}}
+\newcommand{\presentationsubtitle}[1]{\def\@subtitleLabel{#1}}
+\newcommand{\authorname}[1]{\def\@authorLabel{#1}}
+\newcommand{\advisor}[1]{\def\@advisorLabel{#1}}
+\newcommand{\coadvisor}[1]{\def\@coadvisorLabel{#1}}
+\newcommand{\department}[1]{\def\@departmentLabel{#1}}
+\newcommand{\location}[1]{\def\@locationLabel{#1}}
+\newcommand{\presentationdate}[1]{\def\@dateLabel{#1}}
+\newcommand{\footlinepayoff}[1]{\renewcommand{\@footlinepayoff}{#1}}
+
+% Initialize empty payoffs
+\newcommand{\@footlinepayoff}{}
+
+% ------------------------------------------------------------------------------
+% 6. BEAMER COLOR MAPPINGS
+% ------------------------------------------------------------------------------
+\setbeamercolor*{palette primary}{bg=MSUGreen,fg=white}
+\setbeamercolor*{palette secondary}{bg=MSUDarkGreen,fg=white}
+\setbeamercolor*{palette tertiary}{bg=MSULightGray,fg=MSUDarkGray}
+\setbeamercolor*{palette quaternary}{bg=MSUDarkGray,fg=white}
+
+\setbeamercolor{palette sidebar primary}{bg=MSUGreen,fg=white}
+\setbeamercolor{palette sidebar secondary}{bg=MSUDarkGreen,fg=white}
+\setbeamercolor{palette sidebar tertiary}{bg=MSULightGray,fg=white}
+\setbeamercolor{palette sidebar quaternary}{bg=MSUDarkGray,fg=white}
+
+\setbeamercolor{structure}{fg=MSUGreen}
+\setbeamercolor{section in toc}{fg=MSUDarkGray}
+\setbeamercolor{subsection in toc}{fg=MSUGreen}
+\setbeamercolor{section in head/foot}{bg=MSUDarkGreen,fg=white}
+\setbeamercolor{subsection in head/foot}{bg=MSUGreen,fg=white}
+
+\setbeamercolor{title}{fg=MSUGreen,bg=white}
+\setbeamercolor{author}{fg=MSUDarkGray}
+\setbeamercolor{date}{fg=MSUDarkGray}
+
+\setbeamercolor{alerted text}{fg=MSUAlert}
+\setbeamercolor{example text}{fg=MSUAccentGreen}
+
+% Block Colors
+\setbeamercolor{block title}{bg=MSUGreen,fg=white}
+\setbeamercolor{block body}{bg=MSULightGray,fg=black}
+
+% ------------------------------------------------------------------------------
+% 7. BEAMER TYPOGRAPHY & TEMPLATES
+% ------------------------------------------------------------------------------
+\setbeamerfont{author}{size=\scriptsize}
+\setbeamerfont{date}{size=\tiny}
+\setbeamerfont{title}{series=\bfseries}
+\setbeamerfont{subtitle}{series=\mdseries,size=\footnotesize}
+\setbeamerfont{frametitle}{series=\bfseries}
+\setbeamerfont{framesubtitle}{series=\mdseries}
+\setbeamerfont{footline}{size=\scriptsize}
+\setbeamerfont{page number in head/foot}{size=\normalsize}
+
+\setbeamertemplate{blocks}[rounded]
+
+\setbeamertemplate{itemize item}{\textbullet}
+\setbeamertemplate{itemize subitem}{\textemdash}
+\setbeamertemplate{itemize subsubitem}{\ensuremath{\circ}}
+
+\beamertemplatenavigationsymbolsempty
+
+% Logo Overlay (Top-Right/Overlay)
+\logo{%
+    \begin{tikzpicture}[overlay,remember picture]%
+    \node[left=0.15cm] at (current page.-25){%
+        \IfFileExists{imagens/logo.png}{\includegraphics[scale=0.01]{imagens/logo.png}}{}%
+    };
+    \end{tikzpicture}%
+}
+
+% Footer Template (Frame Numbering)
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\textwidth,ht=5mm,dp=3mm,rightskip=1cm,leftskip=1cm]{footline}
+  \insertframenumber/\inserttotalframenumber
+  \ifstrempty{\@footlinepayoff}{}{%
+    \usebeamerfont{footline}\hfill\@footlinepayoff
+  }
+  \end{beamercolorbox}
+}
+
+% Title Page Layout (Cleaned without text prefixes)
+\setbeamertemplate{title page}{%
+  \vskip0pt plus 1filll%
+  \hspace{-12mm}
+  \vspace{20mm}
+  \begin{beamercolorbox}[wd=0.85\textwidth,sep=10pt,leftskip=8mm]{title}%
+    % Title & Subtitle
+    {\ifdef{\@titleLabel}{{\usebeamerfont{title}\@titleLabel\par}}{}}%
+    {\ifdef{\@subtitleLabel}{{\vspace{1mm}\usebeamerfont{subtitle}\@subtitleLabel\par}}{}}%
+    \vspace{4mm}%
+    
+    % Author Name (Bold)
+    {\ifdef{\@authorLabel}{{\usebeamerfont{author}\usebeamercolor[fg]{author}\textbf{\@authorLabel}\par}}{}}%
+    
+    % Department
+    {\ifdef{\@departmentLabel}{{\usebeamerfont{author}\usebeamercolor[fg]{author}\@departmentLabel\par}}{}}%
+    
+    % Advisors
+    {\ifdef{\@advisorLabel}{{\usebeamerfont{author}\usebeamercolor[fg]{author}\@advisorLabel\par}}{}}%
+    {\ifdef{\@coadvisorLabel}{{\usebeamerfont{author}\usebeamercolor[fg]{author}\@coadvisorLabel\par}}{}}%
+    
+    \vspace{3mm}%
+    % Location & Date
+    {\ifdef{\@locationLabel}{{\usebeamerfont{date}\usebeamercolor[fg]{date}\@locationLabel\ifdef{\@dateLabel}{, \@dateLabel}{}\par}}{}}%
+  \end{beamercolorbox}
+}
+
+% Custom block macro: \begin{customblock}{Title}{BodyColor}{TitleColor}
+\newenvironment{customblock}[3]{%
+  \setbeamercolor{block body}{#2}
+  \setbeamercolor{block title}{#3}
+  \begin{block}{#1}}{\end{block}}
+
+\endinput
