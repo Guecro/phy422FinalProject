@@ -10,6 +10,10 @@
 \usepackage{array}
 \usepackage{xcolor}
 \usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, decorations.pathmorphing, decorations.markings, patterns, calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
 \usepackage[colorlinks=true, linkcolor=blue!60!black, urlcolor=blue!60!black, citecolor=blue!60!black]{hyperref}
 
 \graphicspath{{../../output/}}
@@ -29,7 +33,7 @@ Facility for Rare Isotope Beams, Michigan State University}
     \setlength{\fboxsep}{14pt}
     \setlength{\fboxrule}{1pt}
     \fcolorbox{red!65!black}{red!4!white}{%
-        \begin{minipage}{0.92\textwidth}
+        \begin{minipage}{0.82\textwidth}
             \textbf{\large\textcolor{red!65!black}{Viewing Recommendation}}
 
             \vspace{0.6em}
@@ -59,17 +63,19 @@ Although the Hamiltonian formulation of classical mechanics relies on the same p
 
 \section{Introduction and Hamiltonian Formalism}
 
-In Lagrangian mechanics, a system with $n$ degrees of freedom is described by $n$ second-order ordinary differential equations for the generalized coordinates $q_i(t)$ on configuration space. Moving to the Hamiltonian formulation does not add fundamentally new solving power on its own, since it usually begins from a known Lagrangian $L(q, \dot{q}, t)$, yet it reveals the underlying geometric structure of classical dynamics that later carries over into statistical and quantum mechanics. The natural setting of this formalism is the $2n$-dimensional phase space of points $(q_1(t), \dots, q_n(t), p_1(t), \dots, p_n(t))$, where the generalized coordinates $q_i$ and the canonical momenta
+\subsection{Legendre Transformation and Hamilton's Equations}
+
+In Lagrangian mechanics, a system with $n$ degrees of freedom is described by $n$ second-order ordinary differential equations for the generalized coordinates $q_i(t)$ on configuration space. Moving to the Hamiltonian formulation does not add fundamentally new solving power on its own, since it usually begins from a known Lagrangian $L(q, \dot{q}, t)$, yet it exposes the underlying geometric structure of classical dynamics that later carries over into statistical and quantum mechanics \cite{goldstein2002, lemos2018}. The natural setting of this formalism is the $2n$-dimensional phase space of points $(q_1(t), \dots, q_n(t), p_1(t), \dots, p_n(t))$, where the generalized coordinates $q_i$ and the canonical momenta
 \begin{equation}
     p_i(q, \dot{q}, t) = \frac{\partial L}{\partial \dot{q}_i}
 \end{equation}
-are treated symmetrically as independent variables governed by $2n$ first-order ordinary differential equations.
+are treated symmetrically as independent variables governed by $2n$ first-order ordinary differential equations \cite{msu_ws13}.
 
 One might try to switch from $(q, \dot{q})$ to $(q, p)$ simply by solving $p_i = \partial L / \partial \dot{q}_i$ for $\dot{q}_i(q, p, t)$ and substituting directly into $L$. However, this naive substitution is not unique and therefore cannot be inverted, because knowing only the slope of a function at a point does not uniquely determine the function itself without its tangent intercept. To construct an equivalent, invertible formulation, we instead perform a Legendre transformation of the Lagrangian, defining the Hamiltonian on phase space as
 \begin{equation}
     H(q, p, t) = \sum_{k=1}^{n} p_k \dot{q}_k(q, p, t) - \overline{L}(q, p, t).
 \end{equation}
-While this expression matches the Jacobi integral in algebraic form, the choice of independent variables is essential: the Jacobi integral lives on the configuration manifold as a function of $(q, \dot{q}, t)$, whereas the Hamiltonian is a function on phase space $(q, p, t)$.
+While this expression matches the Jacobi integral in algebraic form, the choice of independent variables is essential: the Jacobi integral lives on the configuration manifold as a function of $(q, \dot{q}, t)$, whereas the Hamiltonian is a function on phase space $(q, p, t)$ \cite{msu_ws13}.
 
 To derive the equations of motion, we compare two expressions for the total differential $dH$. Directly from the phase-space dependence $H(q, p, t)$, we have
 \begin{equation}
@@ -88,19 +94,121 @@ together with the energy-evolution identity
 \begin{equation}
     \frac{dH}{dt} = \frac{\partial H}{\partial t} = -\frac{\partial L}{\partial t}.
 \end{equation}
-Consequently, whenever neither $L$ nor $H$ depends explicitly on time, $H$ is strictly conserved along every physical trajectory. In practice, setting up any Hamiltonian problem follows a consistent four-stage workflow: we choose generalized coordinates and write $L(q, \dot{q}, t)$, compute the canonical momenta $p_i$ and invert for $\dot{q}_i(q, p, t)$, apply the Legendre transformation to obtain $H(q, p, t)$, and finally write down and solve Hamilton's equations.
+Consequently, whenever neither $L$ nor $H$ depends explicitly on time, $H$ is strictly conserved along every physical trajectory. In practice, setting up any Hamiltonian problem follows a consistent four-stage workflow that we apply to every benchmark in this report: we choose generalized coordinates and write $L(q, \dot{q}, t)$, compute the canonical momenta $p_i$ and invert for $\dot{q}_i(q, p, t)$, apply the Legendre transformation to obtain $H(q, p, t)$, and finally write down and solve Hamilton's equations \cite{msu_ws13}.
 
-Geometrically, Hamilton's equations define a phase-space flow, a vector field tangent to the trajectory at every point $(q, p)$. Writing $z = (q, p)$ and $J = \begin{pmatrix} 0 & I_n \\ -I_n & 0 \end{pmatrix}$, the flow $\Phi_t$ preserves the canonical symplectic structure, meaning its Jacobian matrix $M = \frac{\partial \Phi_t}{\partial z_0}$ satisfies $M^\top J M = J$. Taking the determinant gives $\det M = 1$, which is Liouville's Theorem: an ensemble of initial conditions in phase space may stretch or shear as it evolves, yet its enclosed phase-space volume remains strictly invariant. Furthermore, when $q_i(t)$ and $p_i(t)$ stay bounded over time, the phase-space flow obeys the Virial Theorem. Defining the bounded function $G(t) = \sum_i p_i(t) q_i(t)$ and taking its long-time average $\langle \dot{G} \rangle = \lim_{\tau \to \infty} \frac{1}{\tau}[G(\tau) - G(0)] = 0$ directly implies
+\subsection{Canonical Transformations, Poisson Brackets, and Symplectic Invariance}
+
+A deeper understanding of why certain numerical integrators succeed while others fail requires examining the transformations that leave Hamilton's equations form-invariant \cite{msu_ws14}. Consider an invertible phase-space coordinate transformation from $\vec{\xi} = (q_1, \dots, q_n, p_1, \dots, p_n)^\top$ to new coordinates $\vec{\eta} = (Q_1, \dots, Q_n, P_1, \dots, P_n)^\top$. Introducing the skew-symmetric symplectic matrix
+\begin{equation}
+    J = \begin{pmatrix} 0_{n \times n} & I_{n \times n} \\ -I_{n \times n} & 0_{n \times n} \end{pmatrix},
+\end{equation}
+which satisfies $J^2 = -I_{2n \times 2n}$, $J^\top = -J$, and $\det J = 1$, Hamilton's equations take the compact vector form
+\begin{equation}
+    \dot{\vec{\xi}} = J \frac{\partial H}{\partial \vec{\xi}}.
+\end{equation}
+For any two phase-space functions $f(\vec{\xi}, t)$ and $g(\vec{\xi}, t)$, the Poisson bracket is defined by
+\begin{equation}
+    \{f, g\}_{\vec{\xi}} = \sum_{i=1}^{n} \left(\frac{\partial f}{\partial q_i}\frac{\partial g}{\partial p_i} - \frac{\partial g}{\partial q_i}\frac{\partial f}{\partial p_i}\right) = \left(\frac{\partial f}{\partial \vec{\xi}}\right)^\top J \frac{\partial g}{\partial \vec{\xi}},
+\end{equation}
+so that the fundamental brackets read $\{\xi_i, \xi_j\} = J_{ij}$ and the total time derivative of any dynamical observable evolves according to $\frac{df}{dt} = \{f, H\} + \frac{\partial f}{\partial t}$ \cite{goldstein2002, msu_ws14}. In particular, any time-independent quantity $I(q, p)$ whose Poisson bracket with $H$ vanishes is a constant of the motion, and Hamilton's equations themselves read $\dot{\vec{\xi}} = \{\vec{\xi}, H\}$.
+
+Let $M_{ij} = \partial \eta_i / \partial \xi_j$ denote the Jacobian matrix of the transformation $\vec{\xi} \mapsto \vec{\eta}$. Applying the chain rule to $\dot{\vec{\xi}} = J \partial H / \partial \vec{\xi}$ gives $\dot{\vec{\eta}} = (M J M^\top)\frac{\partial H}{\partial \vec{\eta}}$, which preserves the canonical form of Hamilton's equations if and only if $M$ satisfies the symplectic condition
+\begin{equation}
+    M J M^\top = J.
+    \label{eq:symplectic_cond}
+\end{equation}
+Equivalently, the transformation is canonical if and only if it preserves the fundamental Poisson brackets, $\{\eta_i, \eta_j\}_{\vec{\xi}} = (M J M^\top)_{ij} = J_{ij}$ \cite{msu_ws14}. Taking the determinant of Eq.~\eqref{eq:symplectic_cond} yields $(\det M)^2 \det J = \det J$, and thus $|\det M| = 1$. Because a phase-space volume element transforms as $d^{2n}\eta = |\det M|\, d^{2n}\xi$, every canonical transformation strictly preserves phase-space volume.
+
+Crucially, Hamiltonian time evolution itself can be viewed actively as a continuous succession of infinitesimal canonical transformations generated by $H$ with infinitesimal parameter $\epsilon = dt$, since $d\vec{\xi} = \{\vec{\xi}, H\}\,dt$ \cite{msu_ws14}. As an immediate consequence, the phase-space flow $\Phi_t$ obeys Liouville's Theorem: the volume of any region $\mathcal{R}$ in phase space remains strictly invariant under Hamiltonian time evolution, even though the region may stretch, rotate, or shear dramatically as it moves. For an ensemble described by a phase-space density $\rho(q, p, t)$, this invariance is expressed by Liouville's equation,
+\begin{equation}
+    \frac{d\rho}{dt} = \{\rho, H\} + \frac{\partial \rho}{\partial t} = 0.
+\end{equation}
+Furthermore, when $q_i(t)$ and $p_i(t)$ remain bounded over time, the phase-space flow obeys the Virial Theorem \cite{msu_ws13}. Defining the bounded function $G(t) = \sum_i p_i(t) q_i(t)$ and taking its long-time average $\langle \dot{G} \rangle = \lim_{\tau \to \infty} \frac{1}{\tau}[G(\tau) - G(0)] = 0$ directly implies
 \begin{equation}
     \left\langle \sum_{i=1}^{n} q_i \frac{\partial H}{\partial q_i} \right\rangle = \left\langle \sum_{i=1}^{n} p_i \frac{\partial H}{\partial p_i} \right\rangle.
 \end{equation}
 For central-force motion in a power-law potential $V(r) = A r^n$, this relation simplifies to $2\langle T \rangle = n \langle V \rangle$, giving $\langle T \rangle = \langle V \rangle$ for the harmonic oscillator ($n = 2$) and $E = -\langle T \rangle = \frac{1}{2}\langle V \rangle$ for bound Kepler orbits ($n = -1$).
 
-When Hamilton's equations are integrated numerically with a finite time step $h = \Delta t$, standard differential equation solvers treat them as generic first-order ODEs and break the symplectic condition $M^\top J M = J$. Local truncation errors then accumulate systematically over long times, causing artificial damping or exponential growth that destroys both energy conservation and the boundedness required by the Virial Theorem. Symplectic integrators avoid this pathology by making each discrete step $(q_n, p_n) \mapsto (q_{n+1}, p_{n+1})$ an exact canonical transformation. For a separable Hamiltonian $H(q, p) = T(p) + V(q)$, the exact evolution operator $\exp(h\mathcal{L}_H)$ can be split into compositions of exact drift steps $\exp(h\mathcal{L}_T)$ and kick steps $\exp(h\mathcal{L}_V)$. By the Baker-Campbell-Hausdorff formula, a $p$-th order symplectic splitting follows the exact phase-space flow of a modified shadow Hamiltonian,
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=1.0, >=Stealth]
+    % --- Left Panel: Symplectic Flow (Liouville's Theorem) ---
+    \begin{scope}[shift={(0,0)}]
+        \node[align=center, font=\small] at (2.5, 4.15)
+            {\textbf{Symplectic Flow}\\{\footnotesize $MJM^\top = J,\ \det M = 1$}};
+
+        % Axes
+        \draw[->, thick] (0, 0) -- (5.0, 0) node[right, font=\small] {$q$};
+        \draw[->, thick] (0, 0) -- (0, 3.45) node[above, font=\small] {$p$};
+
+        % Constant-energy contour
+        \draw[dashed, gray!80!black, thick] (0.55, 2.95) to[out=-12, in=108] (4.30, 0.55);
+        \node[font=\footnotesize, gray!65!black] at (3.85, 2.75) {$H(q,p) = E$};
+
+        % Initial phase-space region R0 (area = pi * 0.42^2 = 0.554)
+        \filldraw[fill=blue!16, draw=blue!65!black, thick] (1.25, 2.52) circle (0.42);
+        \node[font=\footnotesize, blue!60!black] at (1.25, 2.52) {$\mathcal{R}_0$};
+
+        % Evolved sheared region Rt (area = pi * 0.78 * 0.226 = 0.554)
+        \begin{scope}[shift={(3.55, 1.28)}, rotate=-46]
+            \filldraw[fill=blue!16, draw=blue!65!black, thick] (0, 0) ellipse (0.78 and 0.226);
+        \end{scope}
+        \node[font=\footnotesize, blue!60!black] at (3.55, 1.28) {$\mathcal{R}_t$};
+
+        % Flow arrow
+        \draw[->, thick, blue!70!black] (1.80, 2.45) to[bend left=22]
+            node[midway, above right, font=\footnotesize] {$\Phi_t$} (3.15, 1.85);
+
+        % Bottom caption (2 short lines)
+        \node[font=\footnotesize, align=center] at (2.5, -0.75)
+            {Shape shears, but phase-space\\area is preserved: $V(\mathcal{R}_t) = V(\mathcal{R}_0)$};
+    \end{scope}
+
+    % --- Right Panel: Non-Symplectic Drift ---
+    \begin{scope}[shift={(9.6, 1.70)}]
+        \node[align=center, font=\small] at (0, 2.45)
+            {\textbf{Non-Symplectic Solvers}\\{\footnotesize $\det M \neq 1$}};
+
+        % Axes
+        \draw[->, thick] (-1.85, 0) -- (1.95, 0) node[right, font=\small] {$q$};
+        \draw[->, thick] (0, -1.65) -- (0, 1.75) node[above, font=\small] {$p$};
+
+        % Exact energy contour
+        \draw[dashed, black, thick] (0, 0) circle (0.95);
+
+        % Outward spiral (Explicit Euler, det M > 1, clockwise)
+        \draw[red!75!black, thick, ->, domain=0:330, samples=120, smooth]
+            plot ({(0.95 + 0.00145*\x)*cos(-\x)}, {(0.95 + 0.00145*\x)*sin(-\x)});
+
+        % Inward spiral (RK4, det M < 1, clockwise)
+        \draw[orange!85!black, thick, ->, domain=0:330, samples=120, smooth]
+            plot ({(0.95 - 0.00115*\x)*cos(-\x)}, {(0.95 - 0.00115*\x)*sin(-\x)});
+
+        % Initial state dot with clean outside callout
+        \filldraw[black] (0.95, 0) circle (1.8pt);
+        \draw[thin, gray!70!black] (1.03, -0.05) -- (1.42, -0.35);
+        \node[font=\scriptsize, anchor=north west, inner sep=1pt] at (1.38, -0.33) {$(q_0, p_0)$};
+
+        % Clean legend below plot (zero overlap)
+        \draw[dashed, black, thick] (-1.80, -2.18) -- (-1.35, -2.18);
+        \node[font=\footnotesize, anchor=west] at (-1.30, -2.18) {Exact};
+
+        \draw[red!75!black, thick, ->] (-0.15, -2.18) -- (0.30, -2.18);
+        \node[font=\footnotesize, anchor=west] at (0.35, -2.18) {Euler ($\det M > 1$)};
+
+        \draw[orange!85!black, thick, ->] (-1.15, -2.62) -- (-0.70, -2.62);
+        \node[font=\footnotesize, anchor=west] at (-0.65, -2.62) {RK4 ($\det M < 1$)};
+    \end{scope}
+\end{tikzpicture}
+\caption{Geometric contrast in phase space. Left: Hamiltonian flow and symplectic integrators act as canonical transformations ($MJM^\top = J$), preserving phase-space volume according to Liouville's Theorem. Right: Non-symplectic integrators violate $\det M = 1$, producing outward energy blow-up (Explicit Euler) or gradual inward damping (RK4) off the constant-energy contour $H(q,p)=E$.}
+\label{fig:liouville_tikz}
+\end{figure}
+
+When Hamilton's equations are integrated numerically with a finite time step $h = \Delta t$, standard differential equation solvers treat them as generic first-order ODEs and violate Eq.~\eqref{eq:symplectic_cond}. As illustrated in Figure~\ref{fig:liouville_tikz}, local truncation errors then accumulate systematically over long times, causing artificial damping ($\det M < 1$) or exponential growth ($\det M > 1$) that destroys energy conservation, phase-space volume invariance, and the boundedness required by the Virial Theorem. Symplectic integrators avoid this pathology by constructing each discrete step $(q_n, p_n) \mapsto (q_{n+1}, p_{n+1})$ as an exact canonical transformation. For a separable Hamiltonian $H(q, p) = T(p) + V(q)$, the exact evolution operator $\exp(h\mathcal{L}_H)$ can be split into compositions of exact drift steps $\exp(h\mathcal{L}_T)$ and kick steps $\exp(h\mathcal{L}_V)$. By the Baker-Campbell-Hausdorff formula, a $p$-th order symplectic splitting follows the exact phase-space flow of a modified shadow Hamiltonian,
 \begin{equation}
     \tilde{H}(q, p; h) = H(q, p) + h^p H_p(q, p) + \mathcal{O}(h^{p+1}),
 \end{equation}
-keeping the physical energy error $H(q_n, p_n) - H(q_0, p_0)$ bounded within an $\mathcal{O}(h^p)$ band for arbitrarily long times without secular drift.
+keeping the physical energy error $H(q_n, p_n) - H(q_0, p_0)$ bounded within an $\mathcal{O}(h^p)$ band for arbitrarily long times without secular drift \cite{berz2014}.
 
 \section{Numerical Schemes and Computational Pipeline}
 
@@ -152,19 +260,87 @@ Classical RK4    & $\mathcal{O}(h^4)$ & $\mathcal{O}(h^5)$ & 4 & No  & No  & Sec
 \end{tabular}
 \end{table}
 
-All simulations and diagnostics are implemented in modular Python scripts (\texttt{SHO.py}, \texttt{kepler.py}, and \texttt{pendulum.py}) using NumPy, SciPy, and Matplotlib. For each system, we compare numerical trajectories against exact analytical solutions in real space and phase space, track energy and geometric invariants, embed synchronized animations directly in this document, isolate each integrator on its own vertical scale, and run log-log convergence tests using the maximum global error $\mathcal{E}(h) = \max_{0 \le n < N} \| y_n^{\text{num}} - y(t_n)^{\text{exact}} \|$ across refined step counts $N$.
+All simulations and diagnostics are implemented in modular Python scripts (\texttt{SHO.py}, \texttt{kepler.py}, \texttt{pendulum.py}, \texttt{individuals.py}, and \texttt{animate\_individuals.py}) using NumPy, SciPy, and Matplotlib. For each system, we compare numerical trajectories against exact analytical solutions in real space and phase space, track energy and geometric invariants, embed synchronized 200-frame animations directly in this document, isolate each integrator on its own vertical scale, and run log-log convergence tests using the maximum global error $\mathcal{E}(h) = \max_{0 \le n < N} \Vert{} y_n^{\text{num}} - y(t_n)^{\text{exact}} \Vert{}$ across refined step counts $N$.
+
+\subsection{Verification of the Symplectic Condition}
+
+To see concretely how the symplectic condition $MJM^\top = J$ separates our solvers, consider a one-dimensional separable Hamiltonian $H(q, p) = \frac{p^2}{2m} + V(q)$. For any $2 \times 2$ Jacobian matrix $M$, direct multiplication gives $MJM^\top = (\det M)\,J$, so a one-step map $(q_n, p_n) \mapsto (q_{n+1}, p_{n+1})$ is canonical if and only if $\det M = 1$.
+
+For Explicit Euler, $q_{n+1} = q_n + \frac{h}{m}p_n$ and $p_{n+1} = p_n - h V'(q_n)$, the step Jacobian is
+\begin{equation}
+    M_{\mathrm{EE}} = \frac{\partial(q_{n+1}, p_{n+1})}{\partial(q_n, p_n)} = \begin{pmatrix} 1 & h/m \\ -h V''(q_n) & 1 \end{pmatrix}, \qquad \det M_{\mathrm{EE}} = 1 + \frac{h^2}{m} V''(q_n).
+\end{equation}
+Near any stable equilibrium where $V''(q_n) > 0$ (for example, $V''(q) = k$ for the harmonic oscillator, giving $\det M_{\mathrm{EE}} = 1 + h^2\omega^2 > 1$), the phase-space area expands at every step and the symplectic condition is violated.
+
+By contrast, Symplectic Euler updates the momentum first, $p_{n+1} = p_n - h V'(q_n)$, and then uses $p_{n+1}$ to advance the position, $q_{n+1} = q_n + \frac{h}{m}p_{n+1} = q_n + \frac{h}{m}p_n - \frac{h^2}{m}V'(q_n)$. Its step Jacobian is
+\begin{equation}
+    M_{\mathrm{SE}} = \begin{pmatrix} 1 - \frac{h^2}{m}V''(q_n) & h/m \\ -h V''(q_n) & 1 \end{pmatrix}, \qquad \det M_{\mathrm{SE}} = \left(1 - \frac{h^2}{m}V''(q_n)\right) + \frac{h^2}{m}V''(q_n) = 1,
+\end{equation}
+satisfying $M_{\mathrm{SE}} J M_{\mathrm{SE}}^\top = J$ identically for any time step $h$ and smooth potential $V(q)$. More generally, every individual kick step $(q, p) \mapsto (q, p - c_i h V'(q))$ and drift step $(q, p) \mapsto (q + d_i \frac{h}{m}p, p)$ is a unit-determinant shear map. Because symplectic matrices form a group under matrix multiplication, if $M_1 J M_1^\top = J$ and $M_2 J M_2^\top = J$, then $(M_2 M_1) J (M_2 M_1)^\top = J$, higher-order splitting schemes such as Velocity Verlet and fourth-order Yoshida/Forest--Ruth methods inherit exact symplecticity automatically.
 
 \section{System I: Simple Harmonic Oscillator}
 
-Following the Hamiltonian construction procedure, we begin with the one-dimensional harmonic oscillator Lagrangian $L = \frac{1}{2}m\dot{q}^2 - \frac{1}{2}m\omega^2 q^2$. The canonical momentum is $p = \partial L / \partial \dot{q} = m\dot{q}$, which inverts immediately to $\dot{q} = p/m$. Applying the Legendre transformation gives the Hamiltonian
+\subsection{Lagrangian and Hamiltonian Derivation}
+
+Consider a particle of mass $m$ constrained to move along a frictionless horizontal axis under a linear restoring spring of stiffness $k = m\omega^2$, as illustrated in Figure~\ref{fig:sho_schematic}. Choosing the displacement $q(t)$ from equilibrium as the single generalized coordinate, the kinetic and potential energies are
 \begin{equation}
-    H(q, p) = p\dot{q} - L = \frac{p^2}{2m} + \frac{1}{2}m\omega^2 q^2.
+    T(\dot{q}) = \frac{1}{2}m\dot{q}^2, \qquad V(q) = \frac{1}{2}kq^2 = \frac{1}{2}m\omega^2 q^2.
 \end{equation}
-Hamilton's equations then read
+The Lagrangian is therefore
+\begin{equation}
+    L(q, \dot{q}) = T - V = \frac{1}{2}m\dot{q}^2 - \frac{1}{2}m\omega^2 q^2,
+\end{equation}
+for which the Euler-Lagrange equation $\frac{d}{dt}\!\left(\frac{\partial L}{\partial \dot{q}}\right) - \frac{\partial L}{\partial q} = 0$ immediately yields $m\ddot{q} + m\omega^2 q = 0$.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=1.05, >=Stealth]
+    % Wall and frictionless floor
+    \fill[pattern=north east lines, pattern color=gray!60] (-0.35, 0) rectangle (0, 2.1);
+    \draw[thick] (0, 0) -- (0, 2.1);
+    \draw[thick] (0, 0) -- (7.0, 0);
+    \fill[pattern=north east lines, pattern color=gray!45] (0, -0.22) rectangle (7.0, 0);
+
+    % Equilibrium reference line
+    \draw[dashed, gray!80!black] (2.8, -0.1) -- (2.8, 2.05);
+    \node[below, font=\small] at (2.8, -0.25) {$q = 0$};
+
+    % Spring
+    \draw[thick, decorate, decoration={coil, aspect=0.45, segment length=3.6mm, amplitude=3.2mm, pre length=3mm, post length=3mm}]
+        (0, 0.90) -- (4.2, 0.90);
+    \node[above, font=\small] at (1.55, 1.30) {$k = m\omega^2$};
+
+    % Mass block
+    \filldraw[fill=blue!12, draw=blue!55!black, thick, rounded corners=1.5pt] (4.2, 0.30) rectangle (5.4, 1.50);
+    \node[font=\normalsize] at (4.8, 0.90) {$m$};
+
+    % Displacement arrow q(t)
+    \draw[<->, thick] (2.8, 1.80) -- (4.8, 1.80) node[midway, above, font=\small] {$q(t)$};
+    \draw[dashed, gray!70] (4.8, 1.50) -- (4.8, 1.90);
+
+    % Momentum and restoring-force arrows
+    \draw[->, thick, blue!70!black] (5.4, 0.90) -- (6.45, 0.90) node[right, font=\small] {$p = m\dot{q}$};
+    \draw[->, thick, red!70!black] (4.2, 0.22) -- (3.15, 0.22);
+    \node[below, font=\small, red!70!black] at (4.65, -0.25) {$F = -m\omega^2 q$};
+    \draw[thin, red!55!black] (3.65, 0.16) -- (3.95, -0.26);
+\end{tikzpicture}
+\caption{One-dimensional Simple Harmonic Oscillator of mass $m$ and spring constant $k = m\omega^2$, parameterized by the generalized coordinate $q(t)$ measured from equilibrium.}
+\label{fig:sho_schematic}
+\end{figure}
+
+Following the four-stage Hamiltonian construction, we compute the canonical momentum conjugate to $q$ and invert for $\dot{q}$:
+\begin{equation}
+    p = \frac{\partial L}{\partial \dot{q}} = m\dot{q} \implies \dot{q}(q, p) = \frac{p}{m}.
+\end{equation}
+Applying the Legendre transformation and substituting $\dot{q} = p/m$ yields the phase-space Hamiltonian,
+\begin{equation}
+    H(q, p) = p\dot{q} - L(q, \dot{q}) = p\!\left(\frac{p}{m}\right) - \left[\frac{1}{2}m\!\left(\frac{p}{m}\right)^2 - \frac{1}{2}m\omega^2 q^2\right] = \frac{p^2}{2m} + \frac{1}{2}m\omega^2 q^2.
+\end{equation}
+Hamilton's canonical equations then read
 \begin{equation}
     \dot{q} = \frac{\partial H}{\partial p} = \frac{p}{m}, \qquad \dot{p} = -\frac{\partial H}{\partial q} = -m\omega^2 q.
 \end{equation}
-The first equation reproduces the definition of canonical momentum as a consistency check, and substituting one equation into the other yields $\ddot{q} + \omega^2 q = 0$. For initial conditions $(q_0, p_0)$ at $t = t_{\text{start}}$, the analytical solution is
+The first equation reproduces the definition of canonical momentum as a consistency check, and differentiating it while substituting the second recovers $\ddot{q} + \omega^2 q = 0$. For initial conditions $(q_0, p_0)$ at $t = t_{\text{start}}$, the exact analytical solution is
 \begin{align}
     q(t) &= q_0 \cos\bigl(\omega (t - t_{\text{start}})\bigr) + \frac{p_0}{m\omega} \sin\bigl(\omega (t - t_{\text{start}})\bigr), \\
     p(t) &= -m\omega q_0 \sin\bigl(\omega (t - t_{\text{start}})\bigr) + p_0 \cos\bigl(\omega (t - t_{\text{start}})\bigr).
@@ -173,13 +349,72 @@ Since $\partial H / \partial t = 0$, the total energy $H = E$ is strictly conser
 \begin{equation}
     1 = \frac{H}{E} = \frac{p^2}{2mE} + \frac{q^2}{2E / (m\omega^2)},
 \end{equation}
-defining a closed ellipse with semi-axes $\sqrt{2mE}$ and $\sqrt{2E/(m\omega^2)}$. Along this bounded orbit, the Virial Theorem guarantees that the time-averaged kinetic and potential energies are equal, $\langle T \rangle = \langle V \rangle = E/2$.
+defining a family of nested closed ellipses with semi-axes $\sqrt{2mE}$ and $\sqrt{2E/(m\omega^2)}$ surrounding the elliptic fixed point at $(q, p) = (0, 0)$, as shown in Figure~\ref{fig:sho_phase_undamped} \cite{msu_ws13}. Along each bounded orbit, the Virial Theorem guarantees that the time-averaged kinetic and potential energies are equal, $\langle T \rangle = \langle V \rangle = E/2$.
 
-In dimensionless units ($m = 1$, so $q = x$ and $p = v$), the linearity of Hamilton's equations reduces each numerical method to a constant $2 \times 2$ update matrix $z_{n+1} = M z_n$, allowing exact discrete analysis. Explicit Euler yields $\det M_{\text{EE}} = 1 + \omega^2 h^2 > 1$, so mechanical energy grows geometrically at every step as $E_n = (1 + \omega^2 h^2)^n E_0 \approx E_0 \exp(\omega^2 h t_n)$. Symplectic Euler satisfies $\det M_{\text{SE}} = 1$ for $\omega h < 2$ and conserves the tilted quadratic shadow Hamiltonian
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        sho streamline/.style={
+            line width=0.85pt,
+            postaction={decorate},
+            decoration={
+                markings,
+                mark=at position 0.125 with {\arrow{Stealth[length=4.5pt, width=3.4pt]}},
+                mark=at position 0.375 with {\arrow{Stealth[length=4.5pt, width=3.4pt]}},
+                mark=at position 0.625 with {\arrow{Stealth[length=4.5pt, width=3.4pt]}},
+                mark=at position 0.875 with {\arrow{Stealth[length=4.5pt, width=3.4pt]}}
+            }
+        }
+    ]
+    \begin{axis}[
+        width=0.68\textwidth,
+        axis equal image,
+        xmin=-3.2, xmax=3.2,
+        ymin=-3.2, ymax=3.2,
+        xlabel={Generalized coordinate $q$},
+        ylabel={Canonical momentum $p$},
+        title={Undamped SHO Phase Space ($m = 1,\ \omega = 1$)},
+        colormap/viridis,
+        point meta min=0,
+        point meta max=4.5,
+        colorbar,
+        colorbar style={ylabel={Phase-space speed $\|\dot{\mathbf{z}}\|$}},
+        axis line style={gray!70},
+        tick style={gray!70},
+        clip=true
+    ]
+        % Faint coordinate axes
+        \draw[gray!40, thin] (axis cs:-3.2,0) -- (axis cs:3.2,0);
+        \draw[gray!40, thin] (axis cs:0,-3.2) -- (axis cs:0,3.2);
+
+        % Dense family of clockwise circular streamlines colored by speed r
+        \pgfplotsinvokeforeach{0.40, 0.78, 1.16, 1.54, 1.92, 2.30, 2.68, 3.06, 3.44, 3.82, 4.20}{
+            \pgfmathsetmacro{\cval}{min(1000, max(0, #1/4.5*1000))}
+            \edef\draworbit{%
+                \noexpand\addplot[
+                    /utils/exec={\noexpand\pgfplotscolormapdefinemappedcolor{\cval}},
+                    color=mapped color,
+                    sho streamline,
+                    domain=0:360,
+                    samples=90,
+                    variable=\noexpand\t
+                ] ({#1*cos(\noexpand\t)}, {-#1*sin(\noexpand\t)});%
+            }\draworbit
+        }
+
+        % Elliptic fixed point at the origin
+        \addplot[only marks, mark=*, mark size=2.6pt, color=red!85!black, mark options={draw=white, line width=0.5pt}] coordinates {(0,0)};
+    \end{axis}
+    \end{tikzpicture}
+    \caption{Phase-space flow of the undamped Simple Harmonic Oscillator ($m = 1$, $\omega = 1$) \cite{msu_ws13}. Streamline colors encode local phase-space speed $\|\dot{\mathbf{z}}\| = \sqrt{\dot{q}^2 + \dot{p}^2}$. The conservative Hamiltonian flow forms nested clockwise isoenergetic orbits around the elliptic fixed point at $(0, 0)$ (red).}
+    \label{fig:sho_phase_undamped}
+\end{figure}
+
+In dimensionless units ($m = 1$, so $q = x$ and $p = v$), the linearity of Hamilton's equations reduces each numerical method to a constant $2 \times 2$ update matrix $z_{n+1} = M z_n$, allowing exact discrete analysis. Explicit Euler yields $\det M_{\text{EE}} = 1 + \omega^2 h^2 > 1$, so mechanical energy grows geometrically at every step as $E_n = (1 + \omega^2 h^2)^n E_0 \approx E_0 \exp(\omega^2 h t_n)$. Symplectic Euler satisfies $\det M_{\text{SE}} = 1$ identically for all $h$ (as shown in Section~2.1) and, within its linear stability limit $\omega h < 2$, conserves the closed, tilted quadratic shadow Hamiltonian
 \begin{equation}
     \tilde{H}_{\text{SE}}(q, p) = \frac{1}{2}p^2 + \frac{1}{2}\omega^2 q^2 - \frac{1}{2}h\omega^2 q p,
 \end{equation}
-whose $\mathcal{O}(h)$ cross-term tilts the phase-space ellipse slightly and produces periodic $\mathcal{O}(h)$ oscillations in the physical energy $H$. Velocity Verlet also maintains $\det M_{\text{VV}} = 1$ for $\omega h < 2$, and its time-reversibility removes the odd-order cross-term to leave the symmetric shadow Hamiltonian
+whose $\mathcal{O}(h)$ cross-term tilts the phase-space ellipse slightly and produces periodic $\mathcal{O}(h)$ oscillations in the physical energy $H$. Velocity Verlet likewise satisfies $\det M_{\text{VV}} = 1$ identically and remains linearly stable for $\omega h < 2$; its time-reversibility removes the odd-order cross-term to leave the symmetric shadow Hamiltonian
 \begin{equation}
     \tilde{H}_{\text{VV}}(q, p) = \frac{1}{2}p^2 + \frac{1}{2}\omega^2\!\left(1 - \frac{\omega^2 h^2}{4}\right)q^2,
 \end{equation}
@@ -187,23 +422,107 @@ reducing physical energy oscillations to $\mathcal{O}(h^2)$. Classical RK4, eval
 \begin{equation}
     |R(i\omega h)|^2 = 1 - \frac{1}{72}(\omega h)^6 + \frac{1}{576}(\omega h)^8 < 1
 \end{equation}
-for $0 < \omega h < 2\sqrt{2}$. Qualitatively, this phase-space contraction mirrors the phase-space flow of an underdamped harmonic oscillator ($\dot{p} = -m\omega^2 q - \frac{\beta}{m}p$), where trajectories slowly spiral inward toward an attractive fixed point at the origin even though the physical system being simulated has zero physical damping.
-
-\subsection{Comparative and Individual Analysis}
-
-We benchmark the harmonic oscillator with $q_0 = 1.0$, $p_0 = 0.0$, $m = 1.0$, and $\omega = 1.0$ over $t \in [0, 20]$ using $N = 200$ steps ($h = 0.1$), and measure global convergence across $N \in \{100, 200, 400, 800, 1600\}$. Figure~\ref{fig:sho_all} compares all four solvers simultaneously, Figure~\ref{fig:sho_anim} embeds the synchronized animation of the oscillator, and Figure~\ref{fig:sho_conv} verifies the empirical global convergence slopes of $1$, $2$, and $4$.
+for $0 < \omega h < 2\sqrt{2}$. Qualitatively, this phase-space contraction mirrors the dissipative flow of an underdamped harmonic oscillator ($\dot{p} = -m\omega^2 q - \frac{\beta}{m}p$), illustrated in Figure~\ref{fig:sho_phase_damped}, where trajectories spiral inward toward an attractive fixed point at the origin even though the physical system being simulated has zero physical damping.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{sho_integrators.png}
+    % Helper macro: places a color-matched tangent arrowhead on spiral (t, phi)
+    \newcommand{\dampedarrow}[2]{%
+        \pgfmathsetmacro{\ang}{deg(1.93649*(#1)) + (#2)}%
+        \pgfmathsetmacro{\env}{4.2*exp(-0.5*(#1))}%
+        \pgfmathsetmacro{\qx}{\env*cos(\ang)}%
+        \pgfmathsetmacro{\py}{\env*(-0.5*cos(\ang) - 1.93649*sin(\ang))}%
+        \pgfmathsetmacro{\uq}{\py}%
+        \pgfmathsetmacro{\vp}{-4*\qx - \py}%
+        \pgfmathsetmacro{\spd}{sqrt(\uq*\uq + \vp*\vp)}%
+        \pgfmathsetmacro{\cval}{min(1000, max(0, \spd/16*1000))}%
+        \pgfmathsetmacro{\nrm}{sqrt(\uq*\uq + 0.25*\vp*\vp)}%
+        \pgfmathsetmacro{\qxend}{\qx + 0.06*\uq/\nrm}%
+        \pgfmathsetmacro{\pyend}{\py + 0.06*\vp/\nrm}%
+        \edef\drawarrowcmd{%
+            \noexpand\draw[
+                /utils/exec={\noexpand\pgfplotscolormapdefinemappedcolor{\cval}},
+                color=mapped color,
+                -{Stealth[length=4.4pt, width=3.3pt]},
+                line width=0.8pt
+            ] (axis cs:\qx,\py) -- (axis cs:\qxend,\pyend);%
+        }\drawarrowcmd
+    }
+    \begin{tikzpicture}
+    \begin{axis}[
+        width=0.68\textwidth,
+        height=0.60\textwidth,
+        xmin=-3.2, xmax=3.2,
+        ymin=-6.4, ymax=6.4,
+        xlabel={Generalized coordinate $q$},
+        ylabel={Canonical momentum $p$},
+        title={Underdamped SHO Phase Space ($\omega_0 = 2\,\mathrm{s}^{-1},\ \beta = 1\,\mathrm{s}^{-1}$)},
+        colormap/viridis,
+        point meta min=0,
+        point meta max=16,
+        colorbar,
+        colorbar style={ylabel={Phase-space speed $\|\dot{\mathbf{z}}\|$}},
+        axis line style={gray!70},
+        tick style={gray!70},
+        clip=true
+    ]
+        % Faint coordinate axes
+        \draw[gray!40, thin] (axis cs:-3.2,0) -- (axis cs:3.2,0);
+        \draw[gray!40, thin] (axis cs:0,-6.4) -- (axis cs:0,6.4);
+
+        % 12 dense inward spirals with continuous speed-mapped color gradients
+        \pgfplotsinvokeforeach{0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330}{
+            \addplot[
+                mesh,
+                line width=0.85pt,
+                domain=0:6.5,
+                samples=110,
+                variable=\t,
+                point meta={4.2*exp(-0.5*\t)*sqrt(10 + 2.5*cos(2*(deg(1.93649*\t) + #1)) - 5.80948*sin(2*(deg(1.93649*\t) + #1)))}
+            ] (
+                {4.2*exp(-0.5*\t)*cos(deg(1.93649*\t) + #1)},
+                {4.2*exp(-0.5*\t)*(-0.5*cos(deg(1.93649*\t) + #1) - 1.93649*sin(deg(1.93649*\t) + #1))}
+            );
+            % Color-matched arrowheads along each spiral
+            \dampedarrow{0.55}{#1}
+            \dampedarrow{1.55}{#1}
+            \dampedarrow{2.75}{#1}
+            \dampedarrow{4.10}{#1}
+        }
+
+        % Dashed undamped reference contour for comparison
+        \addplot[
+            black,
+            dashed,
+            line width=0.9pt,
+            domain=0:360,
+            samples=90,
+            variable=\t
+        ] ({2.4*cos(\t)}, {-4.8*sin(\t)});
+
+        % Attractive fixed point at the origin
+        \addplot[only marks, mark=*, mark size=2.6pt, color=red!85!black, mark options={draw=white, line width=0.5pt}] coordinates {(0,0)};
+    \end{axis}
+    \end{tikzpicture}
+    \caption{Phase-space flow of an underdamped harmonic oscillator ($\omega_0 = 2\,\mathrm{s}^{-1}$, $\beta = 1\,\mathrm{s}^{-1}$) compared against an undamped constant-energy contour (dashed) \cite{msu_ws13}. All trajectories spiral inward toward the attractive fixed point at $(0, 0)$ (red), mirroring the artificial phase-space contraction introduced by classical RK4.}
+    \label{fig:sho_phase_damped}
+\end{figure}
+
+\subsection{Comparative and Individual Analysis}
+
+We benchmark the harmonic oscillator with $q_0 = 1.0$, $p_0 = 0.0$, $m = 1.0$, and $\omega = 1.0$ over $t \in [0, 20]$ using $N = 200$ steps ($h = 0.1$), and measure global convergence across $N \in \{100, 200, 400, 800, 1600\}$. Figure~\ref{fig:sho_all} compares all four solvers simultaneously, Figure~\ref{fig:sho_conv} verifies the empirical global convergence slopes of $1$, $2$, and $4$, and Figure~\ref{fig:sho_anim} embeds a synchronized 2$\times$2 phase-space animation at coarser step size ($h = 0.5$, $t \in [0, 750]$) using two-stage time sampling so both Explicit Euler's early blow-up and RK4's long-term inward spiral are directly visible.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\textwidth]{sho_integrators.png}
     \caption{Combined SHO diagnostics for $q_0 = 1.0$, $p_0 = 0.0$, $\omega = 1.0$, and $h = 0.1$. Explicit Euler spirals outward rapidly and dominates the vertical scale of the energy plot.}
     \label{fig:sho_all}
 \end{figure}
 
 \begin{figure}[H]
     \centering
-    \animategraphics[loop, controls, width=0.88\textwidth]{15}{frames/sho/frame_}{000}{049}
-    \caption{Interactive animation of the Simple Harmonic Oscillator comparing the exact solution against all four integrators (open in Adobe Acrobat Reader or Okular to play).}
+    \animategraphics[loop, controls, width=0.82\textwidth]{15}{../../output/frames/sho/frame_}{000}{199}
+    \caption{Interactive 2$\times$2 phase-space animation of the Simple Harmonic Oscillator ($h = 0.5$, $t \in [0, 750]$) with two-stage time sampling. After the early transient shows Explicit Euler spiraling off-screen, fast-forward playback reveals RK4's gradual inward spiral against Velocity Verlet's closed shadow ellipse (open in Adobe Acrobat Reader to play).}
     \label{fig:sho_anim}
 \end{figure}
 
@@ -225,14 +544,20 @@ We benchmark the harmonic oscillator with $q_0 = 1.0$, $p_0 = 0.0$, $m = 1.0$, a
     \caption{Global convergence scaling (left) and per-integrator energy diagnostics (right) for the SHO.}
 \end{figure}
 
-Because Explicit Euler's exponential energy growth compresses the vertical axis in Figure~\ref{fig:sho_all}, isolating each scheme on its own vertical scale in Figure~\ref{fig:sho_indiv} is essential to see its true dynamics. Explicit Euler follows the predicted geometric growth curve, gaining over $600\%$ of its initial energy by $t = 20$ and violating both energy conservation and the virial balance. Symplectic Euler eliminates this blow-up completely, confining $\Delta E(t)$ to a periodic oscillation of amplitude $\approx 2.5 \times 10^{-2}$ governed by the tilted ellipse $\tilde{H}_{\text{SE}}$. Velocity Verlet preserves the same periodic character while cutting the oscillation amplitude by roughly two orders of magnitude to $\approx 1.2 \times 10^{-3}$, reflecting its untitled $\mathcal{O}(h^2)$ invariant $\tilde{H}_{\text{VV}}$. Classical RK4 looks indistinguishable from the exact trajectory on the combined plot, yet zooming in to the $10^{-8}$ scale in Figure~\ref{fig:sho_indiv} reveals a steady, monotonic downward energy ramp, demonstrating the artificial damping predicted by $|R(i\omega h)|^2 < 1$.
-
+Because Explicit Euler's exponential energy growth compresses the vertical axis in Figure~\ref{fig:sho_all}, isolating each scheme on its own vertical scale in Figure~\ref{fig:sho_indiv} is essential to see its true dynamics. Explicit Euler follows the predicted geometric growth curve, gaining over $600\%$ of its initial energy by $t = 20$ and violating both energy conservation and the virial balance. Symplectic Euler eliminates this blow-up completely, confining $\Delta E(t)$ to a periodic oscillation of amplitude $\approx 2.5 \times 10^{-2}$ governed by the tilted ellipse $\tilde{H}_{\text{SE}}$. Velocity Verlet preserves the same periodic character while cutting the oscillation amplitude by roughly two orders of magnitude to $\approx 1.2 \times 10^{-3}$, reflecting its untilted $\mathcal{O}(h^2)$ invariant $\tilde{H}_{\text{VV}}$. Classical RK4 looks indistinguishable from the exact trajectory on the combined plot at $h = 0.1$, yet zooming in to the $10^{-8}$ scale in Figure~\ref{fig:sho_indiv} reveals a steady, monotonic downward energy ramp, and the long-horizon animation in Figure~\ref{fig:sho_anim} confirms that this artificial contraction eventually pulls the trajectory visibly inward toward the origin.
 \section{System II: Planar Kepler Problem}
 
-For two-dimensional central-force motion in an inverse-square gravitational potential $V(r) = -GMm/r$, the Cartesian Lagrangian is $L = \frac{1}{2}m(\dot{x}^2 + \dot{y}^2) + \frac{GMm}{\sqrt{x^2 + y^2}}$. The canonical momenta are $p_x = m\dot{x}$ and $p_y = m\dot{y}$, so the Legendre transformation produces the Hamiltonian
+\subsection{Lagrangian and Hamiltonian Derivation}
+
+For two-dimensional central-force motion of a body of mass $m$ orbiting a fixed gravitational center of mass $M$ located at the origin (Figure~\ref{fig:kepler_schematic}), we adopt Cartesian generalized coordinates $(x, y)$ with radial distance $r = \sqrt{x^2 + y^2}$. The kinetic and gravitational potential energies are
 \begin{equation}
-    H(x, y, p_x, p_y) = \frac{p_x^2 + p_y^2}{2m} - \frac{GMm}{\sqrt{x^2 + y^2}}.
+    T(\dot{x}, \dot{y}) = \frac{1}{2}m(\dot{x}^2 + \dot{y}^2), \qquad V(x, y) = -\frac{GMm}{\sqrt{x^2 + y^2}},
 \end{equation}
+giving the Cartesian Lagrangian
+\begin{equation}
+    L(x, y, \dot{x}, \dot{y}) = \frac{1}{2}m(\dot{x}^2 + \dot{y}^2) + \frac{GMm}{\sqrt{x^2 + y^2}}.
+\end{equation}
+
 Because $H$ is time-independent, total energy is conserved, and for bound orbits the Virial Theorem for a $1/r$ potential ($n = -1$) gives $2\langle T \rangle = -\langle V \rangle$, so $E = -\langle T \rangle = \frac{1}{2}\langle V \rangle < 0$. Setting reduced units $m = 1$ and $\mu = GM = 1$, Hamilton's equations read $\dot{\mathbf{r}} = \mathbf{p}$ and $\dot{\mathbf{p}} = -\mu \mathbf{r}/\|\mathbf{r}\|^3$. We initialize the body at perihelion of an eccentric ellipse ($a = 1.0$, $e = 0.6$),
 \begin{equation}
     \mathbf{r}_0 = \bigl(a(1 - e),\, 0\bigr), \qquad \mathbf{p}_0 = \left(0,\, \sqrt{\frac{\mu}{a}\frac{1 + e}{1 - e}}\right),
@@ -392,6 +717,11 @@ Cambridge University Press, Cambridge (2018).
 \bibitem{msu_ws13}
 H.~Hergert (course instructed by S.~Lund),
 \textit{PHY422/820: Classical Mechanics, Worksheet \#13: Hamiltonian Mechanics},
+Department of Physics and Astronomy, Michigan State University (Fall 2026).
+
+\bibitem{msu_ws14}
+H.~Hergert (course instructed by S.~Lund),
+\textit{PHY422/820: Classical Mechanics, Worksheet \#14: Canonical Transformations, Poisson Brackets, and Liouville's Theorem},
 Department of Physics and Astronomy, Michigan State University (Fall 2026).
 
 \bibitem{newman2012}
