@@ -1,6 +1,6 @@
 \documentclass[11pt, a4paper]{article}
 
-\usepackage[a4paper, margin=2.3cm]{geometry}
+\usepackage[a4paper,top=2cm, bottom=2cm, left=1.8cm, right=1.8cm]{geometry}
 \usepackage[english]{babel}
 \usepackage{amsmath, amssymb}
 \usepackage{graphicx}
@@ -545,53 +545,294 @@ We benchmark the harmonic oscillator with $q_0 = 1.0$, $p_0 = 0.0$, $m = 1.0$, a
 \end{figure}
 
 Because Explicit Euler's exponential energy growth compresses the vertical axis in Figure~\ref{fig:sho_all}, isolating each scheme on its own vertical scale in Figure~\ref{fig:sho_indiv} is essential to see its true dynamics. Explicit Euler follows the predicted geometric growth curve, gaining over $600\%$ of its initial energy by $t = 20$ and violating both energy conservation and the virial balance. Symplectic Euler eliminates this blow-up completely, confining $\Delta E(t)$ to a periodic oscillation of amplitude $\approx 2.5 \times 10^{-2}$ governed by the tilted ellipse $\tilde{H}_{\text{SE}}$. Velocity Verlet preserves the same periodic character while cutting the oscillation amplitude by roughly two orders of magnitude to $\approx 1.2 \times 10^{-3}$, reflecting its untilted $\mathcal{O}(h^2)$ invariant $\tilde{H}_{\text{VV}}$. Classical RK4 looks indistinguishable from the exact trajectory on the combined plot at $h = 0.1$, yet zooming in to the $10^{-8}$ scale in Figure~\ref{fig:sho_indiv} reveals a steady, monotonic downward energy ramp, and the long-horizon animation in Figure~\ref{fig:sho_anim} confirms that this artificial contraction eventually pulls the trajectory visibly inward toward the origin.
+
 \section{System II: Planar Kepler Problem}
+\label{sec:kepler}
 
 \subsection{Lagrangian and Hamiltonian Derivation}
 
-For two-dimensional central-force motion of a body of mass $m$ orbiting a fixed gravitational center of mass $M$ located at the origin (Figure~\ref{fig:kepler_schematic}), we adopt Cartesian generalized coordinates $(x, y)$ with radial distance $r = \sqrt{x^2 + y^2}$. The kinetic and gravitational potential energies are
+For two-dimensional central-force motion of a body of mass $m$ orbiting a fixed gravitational center of mass $M$ located at the origin (Figure~\ref{fig:kepler_schematic}), we adopt Cartesian generalized coordinates $\mathbf{r} = (x, y)$ with radial distance $r = \sqrt{x^2 + y^2}$. The kinetic and gravitational potential energies are
 \begin{equation}
     T(\dot{x}, \dot{y}) = \frac{1}{2}m(\dot{x}^2 + \dot{y}^2), \qquad V(x, y) = -\frac{GMm}{\sqrt{x^2 + y^2}},
 \end{equation}
 giving the Cartesian Lagrangian
 \begin{equation}
-    L(x, y, \dot{x}, \dot{y}) = \frac{1}{2}m(\dot{x}^2 + \dot{y}^2) + \frac{GMm}{\sqrt{x^2 + y^2}}.
+    L(x, y, \dot{x}, \dot{y}) = T - V = \frac{1}{2}m(\dot{x}^2 + \dot{y}^2) + \frac{GMm}{\sqrt{x^2 + y^2}}.
 \end{equation}
 
-Because $H$ is time-independent, total energy is conserved, and for bound orbits the Virial Theorem for a $1/r$ potential ($n = -1$) gives $2\langle T \rangle = -\langle V \rangle$, so $E = -\langle T \rangle = \frac{1}{2}\langle V \rangle < 0$. Setting reduced units $m = 1$ and $\mu = GM = 1$, Hamilton's equations read $\dot{\mathbf{r}} = \mathbf{p}$ and $\dot{\mathbf{p}} = -\mu \mathbf{r}/\|\mathbf{r}\|^3$. We initialize the body at perihelion of an eccentric ellipse ($a = 1.0$, $e = 0.6$),
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=1.05, >=Stealth]
+    % Coordinate axes
+    \draw[->, thick, gray!70] (-4.7, 0) -- (2.1, 0) node[right, font=\small, black] {$x$};
+    \draw[->, thick, gray!70] (0, -2.45) -- (0, 2.55) node[above, font=\small, black] {$y$};
+
+    % Elliptical orbit: center (-1.6, 0), a = 2.6, b = 2.05 -> right focus at (0, 0), e ≈ 0.62
+    \draw[blue!65!black, thick, dashed] (-1.6, 0) ellipse (2.6 and 2.05);
+
+    % Central mass M at focus (origin)
+    \filldraw[fill=orange!75!yellow, draw=orange!60!black, thick] (0, 0) circle (4.8pt);
+    \node[below left, font=\small] at (-0.08, -0.08) {$M$};
+
+    % Orbiting mass m at ellipse parameter angle 35 deg -> (0.530, 1.176)
+    \coordinate (Mpos) at (0, 0);
+    \coordinate (mpos) at (0.53, 1.18);
+
+    % Position vector r
+    \draw[->, thick, black] (Mpos) -- (mpos)
+        node[midway, left=2pt, font=\small] {$\mathbf{r}$};
+
+    % Polar angle theta arc
+    \draw[thick, gray!80!black] (0.48, 0) arc (0:65.8:0.48);
+    \node[font=\footnotesize] at (0.52, 0.30) {$\theta$};
+
+    % Momentum vector p (tangent, counterclockwise)
+    \draw[->, thick, blue!75!black] (mpos) -- ++(-0.82, 0.92)
+        node[above left, font=\small] {$\mathbf{p} = m\dot{\mathbf{r}}$};
+
+    % Gravitational force vector F (pointing toward M)
+    \draw[->, thick, red!75!black] (mpos) -- ++(-0.34, -0.76)
+        node[midway, right=2pt, font=\footnotesize] {$\mathbf{F}$};
+
+    % Orbiting body dot
+    \filldraw[fill=blue!20, draw=blue!70!black, thick] (mpos) circle (3.2pt);
+    \node[above right, font=\small] at (0.58, 1.20) {$m$};
+
+    % Perihelion marker at (1.0, 0)
+    \filldraw[black] (1.0, 0) circle (1.6pt);
+    \draw[thin, gray!70!black] (1.0, -0.06) -- (1.18, -0.52);
+    \node[font=\footnotesize, anchor=north west, inner sep=1pt] at (1.12, -0.50) {Perihelion $r_{\min} = a(1-e)$};
+
+    % Semi-major axis annotation along bottom
+    \draw[<->, thin, gray!75!black] (-4.2, -2.28) -- (-1.6, -2.28)
+        node[midway, below, font=\footnotesize, black] {$a$};
+    \draw[dotted, gray!65] (-4.2, 0) -- (-4.2, -2.35);
+    \draw[dotted, gray!65] (-1.6, 0) -- (-1.6, -2.35);
+\end{tikzpicture}
+\caption{Planar Kepler two-body geometry. A body of mass $m$ moves in an eccentric elliptical orbit around a fixed central mass $M$ at the origin under the attractive inverse-square force $\mathbf{F} = -\frac{GMm}{r^2}\hat{\mathbf{r}}$.}
+\label{fig:kepler_schematic}
+\end{figure}
+
+Following the four-stage Hamiltonian procedure, we compute the canonical momenta conjugate to $(x, y)$ and invert for the velocities:
+\begin{equation}
+    p_x = \frac{\partial L}{\partial \dot{x}} = m\dot{x} \implies \dot{x} = \frac{p_x}{m}, \qquad
+    p_y = \frac{\partial L}{\partial \dot{y}} = m\dot{y} \implies \dot{y} = \frac{p_y}{m}.
+\end{equation}
+Applying the Legendre transformation yields the Cartesian phase-space Hamiltonian,
+\begin{equation}
+    H(x, y, p_x, p_y) = p_x \dot{x} + p_y \dot{y} - L = \frac{p_x^2 + p_y^2}{2m} - \frac{GMm}{\sqrt{x^2 + y^2}}.
+\end{equation}
+Hamilton's canonical equations in Cartesian form therefore read
+\begin{align}
+    \dot{x} &= \frac{\partial H}{\partial p_x} = \frac{p_x}{m}, &
+    \dot{p}_x &= -\frac{\partial H}{\partial x} = -\frac{GMm\, x}{(x^2 + y^2)^{3/2}}, \\
+    \dot{y} &= \frac{\partial H}{\partial p_y} = \frac{p_y}{m}, &
+    \dot{p}_y &= -\frac{\partial H}{\partial y} = -\frac{GMm\, y}{(x^2 + y^2)^{3/2}},
+\end{align}
+which are regular everywhere away from the collision singularity $r = 0$ and serve directly as our numerical integration system.
+
+Because $H$ is time-independent, total energy $E = H$ is conserved, and for bound orbits the Virial Theorem for a $1/r$ potential ($n = -1$) gives $2\langle T \rangle = -\langle V \rangle$, so $E = -\langle T \rangle = \frac{1}{2}\langle V \rangle < 0$ \cite{msu_ws13}. To expose the rotational symmetry analytically, we may equivalently write the Hamiltonian in polar coordinates $(r, \theta)$ with canonical momenta $p_r = m\dot{r}$ and $p_\theta = mr^2\dot{\theta}$:
+\begin{equation}
+    H(r, \theta, p_r, p_\theta) = \frac{p_r^2}{2m} + \frac{p_\theta^2}{2mr^2} - \frac{GMm}{r} = \frac{p_r^2}{2m} + V_{\mathrm{eff}}(r).
+\end{equation}
+Since $\theta$ is cyclic ($\partial H / \partial \theta = 0$), its conjugate momentum, the out-of-plane angular momentum $L_z \equiv p_\theta = x p_y - y p_x$, is strictly conserved, reducing the radial motion to the autonomous 1D Hamiltonian flow
+\begin{equation}
+    \dot{r} = \frac{\partial H}{\partial p_r} = \frac{p_r}{m}, \qquad
+    \dot{p}_r = -\frac{\partial H}{\partial r} = \frac{L_z^2}{mr^3} - \frac{GMm}{r^2}.
+    \label{eq:kepler_radial_eom}
+\end{equation}
+
+In reduced units ($m = 1$, $\mu = GM = 1$, and $L_z = 1$), every radial trajectory of Eq.~\eqref{eq:kepler_radial_eom} is parameterized analytically by the true anomaly $\nu$ and eccentricity $e = \sqrt{1 + 2E}$ as $r(\nu) = (1 + e\cos\nu)^{-1}$ and $p_r(\nu) = e\sin\nu$. Figure~\ref{fig:kepler_radial_phase} displays the resulting radial phase-space portrait. The circular orbit ($e = 0$, $E = -\frac{1}{2}$) forms an elliptic fixed point at $(r, p_r) = (1, 0)$, surrounded by closed asymmetric loops representing bound elliptical orbits ($-\frac{1}{2} < E < 0$). The bright speed gradient near periapsis ($r < 1$) illustrates the rapid radial acceleration near the centrifugal barrier that stresses fixed-step numerical solvers, while the dashed parabolic curve ($E = 0$, $e = 1$) acts as the separatrix dividing bound orbits from unbound hyperbolic escapes ($E > 0$).
+
+\begin{figure}[H]
+    \centering
+    % Helper macro: places a color-matched tangent arrowhead along r(nu), p_r(nu)
+    \newcommand{\keplerarrow}[2]{%
+        \pgfmathsetmacro{\ec}{#1}%
+        \pgfmathsetmacro{\nuang}{#2}%
+        \pgfmathsetmacro{\den}{1 + \ec*cos(\nuang)}%
+        \pgfmathsetmacro{\rr}{1/\den}%
+        \pgfmathsetmacro{\pr}{\ec*sin(\nuang)}%
+        \pgfmathsetmacro{\ur}{\pr}%
+        \pgfmathsetmacro{\vp}{\ec*cos(\nuang)*\den*\den}%
+        \pgfmathsetmacro{\spd}{sqrt(\ur*\ur + \vp*\vp)}%
+        \pgfmathsetmacro{\cval}{min(1000, max(0, \spd/3.5*1000))}%
+        \pgfmathsetmacro{\rrend}{\rr + 0.05*\ur/\spd}%
+        \pgfmathsetmacro{\prend}{\pr + 0.05*\vp/\spd}%
+        \edef\drawkarrow{%
+            \noexpand\draw[
+                /utils/exec={\noexpand\pgfplotscolormapdefinemappedcolor{\cval}},
+                color=mapped color,
+                -{Stealth[length=4.4pt, width=3.3pt]},
+                line width=0.8pt
+            ] (axis cs:\rr,\pr) -- (axis cs:\rrend,\prend);%
+        }\drawkarrow
+    }
+    \begin{tikzpicture}
+    \begin{axis}[
+        width=0.72\textwidth,
+        height=0.52\textwidth,
+        xmin=0.35, xmax=4.5,
+        ymin=-1.45, ymax=1.45,
+        xlabel={Radial coordinate $r$},
+        ylabel={Radial momentum $p_r$},
+        title={Reduced Kepler Radial Phase Space ($m = \mu = L_z = 1$)},
+        colormap/viridis,
+        point meta min=0,
+        point meta max=3.5,
+        colorbar,
+        colorbar style={ylabel={Phase-space speed $\|\dot{\mathbf{z}}\|$}},
+        axis line style={gray!70},
+        tick style={gray!70},
+        clip=true
+    ]
+        % Horizontal p_r = 0 axis
+        \draw[gray!40, thin] (axis cs:0.35,0) -- (axis cs:4.5,0);
+
+        % Inner bound elliptical orbits
+        \pgfplotsinvokeforeach{0.16, 0.32, 0.48, 0.64}{
+            \addplot[
+                mesh,
+                line width=0.85pt,
+                domain=0:360,
+                samples=120,
+                variable=\t,
+                point meta={sqrt((#1*sin(\t))^2 + (#1*cos(\t)*(1 + #1*cos(\t))^2)^2)}
+            ] ({1/(1 + #1*cos(\t))}, {#1*sin(\t)});
+            \keplerarrow{#1}{0}
+            \keplerarrow{#1}{90}
+            \keplerarrow{#1}{180}
+            \keplerarrow{#1}{270}
+        }
+
+        % High-eccentricity bound orbits
+        \pgfplotsinvokeforeach{0.80, 0.92}{
+            \addplot[
+                mesh,
+                line width=0.85pt,
+                domain=-148:148,
+                samples=120,
+                variable=\t,
+                point meta={sqrt((#1*sin(\t))^2 + (#1*cos(\t)*(1 + #1*cos(\t))^2)^2)}
+            ] ({1/(1 + #1*cos(\t))}, {#1*sin(\t)});
+            \keplerarrow{#1}{-110}
+            \keplerarrow{#1}{-40}
+            \keplerarrow{#1}{40}
+            \keplerarrow{#1}{110}
+        }
+
+        % Parabolic separatrix (E = 0, e = 1)
+        \addplot[
+            mesh,
+            line width=1.1pt,
+            domain=-142:142,
+            samples=120,
+            variable=\t,
+            point meta={sqrt((sin(\t))^2 + (cos(\t)*(1 + cos(\t))^2)^2)}
+        ] ({1/(1 + cos(\t))}, {sin(\t)});
+        \addplot[
+            black,
+            dashed,
+            line width=0.85pt,
+            domain=-142:142,
+            samples=100,
+            variable=\t
+        ] ({1/(1 + cos(\t))}, {sin(\t)});
+        \keplerarrow{1.0}{-115}
+        \keplerarrow{1.0}{-45}
+        \keplerarrow{1.0}{45}
+        \keplerarrow{1.0}{115}
+
+        % Unbound hyperbolic trajectories (E > 0, e > 1)
+        \addplot[
+            mesh,
+            line width=0.85pt,
+            domain=-134:134,
+            samples=110,
+            variable=\t,
+            point meta={sqrt((1.12*sin(\t))^2 + (1.12*cos(\t)*(1 + 1.12*cos(\t))^2)^2)}
+        ] ({1/(1 + 1.12*cos(\t))}, {1.12*sin(\t)});
+        \keplerarrow{1.12}{-110}
+        \keplerarrow{1.12}{-40}
+        \keplerarrow{1.12}{40}
+        \keplerarrow{1.12}{110}
+
+        \addplot[
+            mesh,
+            line width=0.85pt,
+            domain=-129:129,
+            samples=110,
+            variable=\t,
+            point meta={sqrt((1.24*sin(\t))^2 + (1.24*cos(\t)*(1 + 1.24*cos(\t))^2)^2)}
+        ] ({1/(1 + 1.24*cos(\t))}, {1.24*sin(\t)});
+        \keplerarrow{1.24}{-105}
+        \keplerarrow{1.24}{-35}
+        \keplerarrow{1.24}{35}
+        \keplerarrow{1.24}{105}
+
+        \addplot[
+            mesh,
+            line width=0.85pt,
+            domain=-125:125,
+            samples=110,
+            variable=\t,
+            point meta={sqrt((1.36*sin(\t))^2 + (1.36*cos(\t)*(1 + 1.36*cos(\t))^2)^2)}
+        ] ({1/(1 + 1.36*cos(\t))}, {1.36*sin(\t)});
+        \keplerarrow{1.36}{-100}
+        \keplerarrow{1.36}{-30}
+        \keplerarrow{1.36}{30}
+        \keplerarrow{1.36}{100}
+
+        % Circular-orbit elliptic fixed point at (1, 0)
+        \addplot[only marks, mark=*, mark size=2.6pt, color=red!85!black, mark options={draw=white, line width=0.5pt}] coordinates {(1,0)};
+    \end{axis}
+    \end{tikzpicture}
+    \caption{Radial phase-space flow of the reduced Kepler problem ($m = \mu = L_z = 1$). Streamline colors represent local phase-space speed $\|\dot{\mathbf{z}}\| = \sqrt{\dot{r}^2 + \dot{p}_r^2}$. Closed curves surrounding the circular-orbit fixed point at $(1, 0)$ (red) represent bound elliptical orbits ($E < 0$), separated from unbound hyperbolic trajectories ($E > 0$) by the dashed parabolic separatrix ($E = 0$, $e = 1$).}
+    \label{fig:kepler_radial_phase}
+\end{figure}
+
+For our numerical benchmarks in reduced units ($m = 1$, $\mu = GM = 1$), Hamilton's Cartesian equations read $\dot{\mathbf{r}} = \mathbf{p}$ and $\dot{\mathbf{p}} = -\mu \mathbf{r}/\|\mathbf{r}\|^3$. We initialize the body at perihelion of an eccentric ellipse ($a = 1.0$, $e = 0.6$),
 \begin{equation}
     \mathbf{r}_0 = \bigl(a(1 - e),\, 0\bigr), \qquad \mathbf{p}_0 = \left(0,\, \sqrt{\frac{\mu}{a}\frac{1 + e}{1 - e}}\right),
 \end{equation}
 with exact period $T = 2\pi\sqrt{a^3/\mu} = 2\pi$ and exact total energy $E_0 = -\mu/(2a) = -0.5$. The sharp spike in speed and gravitational force near perihelion ($r_{\min} = 0.4$) makes this orbit a sensitive numerical test.
 
-In addition to total energy, the Kepler problem conserves two geometric invariants. The out-of-plane angular momentum $L_z = x p_y - y p_x$ is conserved for any central potential; because $L_z$ is a quadratic invariant of coordinates and momenta, both Symplectic Euler and Velocity Verlet preserve $L_z$ identically up to floating-point round-off ($\sim 10^{-15}$). The Laplace-Runge-Lenz (LRL) vector, $\mathbf{A} = \mathbf{p} \times \mathbf{L} - \mu\mathbf{r}/\|\mathbf{r}\|$, remains fixed along the major axis in an exact $1/r$ field, so tracking its unwrapped orientation $\varpi(t) = \operatorname{atan2}(A_y, A_x)$ directly measures artificial numerical perihelion precession. For convergence testing, exact analytical positions $\mathbf{r}_{\text{exact}}(t)$ are obtained by solving Kepler's equation $M(t) = \sqrt{\mu/a^3}(t - t_{\text{start}}) = E_{\text{anom}} - e\sin E_{\text{anom}}$ via vectorized Newton-Raphson iteration to $10^{-14}$ tolerance, giving $x(t) = a(\cos E_{\text{anom}} - e)$ and $y(t) = a\sqrt{1 - e^2}\sin E_{\text{anom}}$.
+In addition to total energy, the Kepler problem conserves two geometric invariants. Because $L_z = x p_y - y p_x$ is a quadratic invariant of coordinates and momenta, both Symplectic Euler and Velocity Verlet preserve $L_z$ identically up to floating-point round-off ($\sim 10^{-15}$). The Laplace-Runge-Lenz (LRL) vector, $\mathbf{A} = \mathbf{p} \times \mathbf{L} - \mu\mathbf{r}/\|\mathbf{r}\|$, remains fixed along the major axis in an exact $1/r$ field, so tracking its unwrapped orientation $\varpi(t) = \operatorname{atan2}(A_y, A_x)$ directly measures artificial numerical perihelion precession. For convergence testing, exact analytical positions $\mathbf{r}_{\text{exact}}(t)$ are obtained by solving Kepler's equation $M(t) = \sqrt{\mu/a^3}(t - t_{\text{start}}) = E_{\text{anom}} - e\sin E_{\text{anom}}$ via vectorized Newton-Raphson iteration to $10^{-14}$ tolerance, giving $x(t) = a(\cos E_{\text{anom}} - e)$ and $y(t) = a\sqrt{1 - e^2}\sin E_{\text{anom}}$.
 
 \subsection{Short-Term, Long-Term, and Individual Analysis}
 
-We test the Kepler problem across a 10-orbit comparison of all four methods at $200$ steps per orbit (Figure~\ref{fig:kepler_10}), a 5-orbit interactive animation (Figure~\ref{fig:kepler_anim}), a 200-orbit stability benchmark at $100$ steps per orbit excluding Explicit Euler (Figure~\ref{fig:kepler_200}), and a 2-orbit convergence study over $N \in \{500, 1000, 2000, 4000, 8000\}$ (Figure~\ref{fig:kepler_conv}).
+To separate short-term truncation accuracy from long-term geometric stability, we evaluate all four integrators across four complementary benchmarks on the eccentric $e = 0.6$ orbit: a 10-orbit comparison at $200$ steps per orbit (Figure~\ref{fig:kepler_10}), a synchronized 2$\times$2 interactive animation (Figure~\ref{fig:kepler_anim}), a 200-orbit stability stress test at $100$ steps per orbit excluding Explicit Euler (Figure~\ref{fig:kepler_200}), and a 2-orbit global convergence study paired with isolated per-integrator orbital portraits (Figures~\ref{fig:kepler_conv} and \ref{fig:kepler_indiv}). Because the orbital radius varies by a factor of $(1+e)/(1-e) = 4$ between perihelion ($r_{\min} = 0.4$) and aphelion ($r_{\max} = 1.6$), the gravitational acceleration $\|\ddot{\mathbf{r}}\| \propto r^{-2}$ is $16$ times stronger at perihelion than at aphelion. Every close passage therefore acts as a localized, high-curvature impulse that exposes structural flaws in fixed-step solvers.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
     \centering
-    \includegraphics[width=0.92\textwidth]{kepler_all_10orbits.png}
-    \caption{Ten-orbit planar Kepler diagnostics ($a = 1.0$, $e = 0.6$, $200$ steps per orbit). Explicit Euler gains energy rapidly at perihelion and escapes.}
+    \includegraphics[width=1.0\textwidth]{kepler_all_10orbits.png}
+    \caption{Ten-orbit planar Kepler diagnostics ($a = 1.0$, $e = 0.6$, $200$ steps per orbit). Explicit Euler gains energy rapidly at perihelion and escapes, while RK4, Symplectic Euler, and Velocity Verlet remain bound.}
     \label{fig:kepler_10}
 \end{figure}
 
-\begin{figure}[H]
+Figure~\ref{fig:kepler_10} isolates the short-term dynamics over 10 orbital periods ($h = T/200 \approx 0.0314$). Explicit Euler fails almost immediately. Because it advances the position linearly along the tangent using only the start-of-step force, it consistently overshoots the sharply curved trajectory at perihelion. Each close passage injects a discrete, positive kick in both total energy $E$ and angular momentum $L_z$, rapidly driving $E$ toward zero and unbinding the body into an outward spiral. By contrast, Symplectic Euler, Velocity Verlet, and Classical RK4 all remain cleanly bound on this timescale. Over 10 revolutions, RK4 appears nearly indistinguishable from the exact analytical orbit, showing negligible energy or phase error. First-order Symplectic Euler already exhibits pronounced periodic energy oscillations that peak sharply at each perihelion passage, accompanied by a visible rotation of the ellipse's major axis. Velocity Verlet suppresses both the energy oscillation amplitude and the apsidal shift by roughly an order of magnitude at the exact same computational cost of one force evaluation per step.
+
+\begin{figure}[!htbp]
     \centering
-    \animategraphics[loop, controls, width=0.88\textwidth]{15}{frames/kepler/frame_}{000}{049}
-    \caption{Interactive 5-orbit animation of the Planar Kepler Problem alongside relative energy error (open in Adobe Acrobat Reader or Okular to play).}
+    \animategraphics[loop, controls, width=0.62\textwidth]{15}{../../output/frames/kepler/frame_}{000}{199}
+    \caption{Interactive 2$\times$2 orbital animation of the Planar Kepler Problem ($a = 1.0$, $e = 0.6$) with two-stage time sampling, contrasting Explicit Euler's early escape, Symplectic Euler's rosette precession, Velocity Verlet's closed orbit, and RK4's gradual inward spiral (open in Adobe Acrobat Reader to play).}
     \label{fig:kepler_anim}
 \end{figure}
 
-\begin{figure}[H]
+The time-resolved animation in Figure~\ref{fig:kepler_anim} makes the mechanics behind these diagnostics directly visible by placing all four trajectories side by side across two time regimes. In the early orbits, the body moves slowly near aphelion, where the force gradient is gentle and all four solvers track closely, before whipping rapidly around the central mass at perihelion, where almost all numerical error is generated. As the animation transitions into the long-time regime, the qualitative divergence becomes clear: Explicit Euler has already been ejected from the frame, Symplectic Euler sweeps out a symmetric precessing rosette, Velocity Verlet retraces the analytical ellipse tightly, and RK4 begins a slow, cumulative inward contraction that was completely hidden during the first few revolutions.
+
+\begin{figure}[!htbp]
     \centering
-    \includegraphics[width=0.92\textwidth]{kepler_long_200orbits.png}
+    \includegraphics[width=1.0\textwidth]{kepler_long_200orbits.png}
     \caption{Two-hundred-orbit long-term benchmark ($100$ steps per orbit) comparing RK4, Symplectic Euler, and Velocity Verlet. RK4 suffers secular energy and angular momentum decay, while both symplectic schemes conserve $L_z$ to machine precision and bound energy error.}
     \label{fig:kepler_200}
 \end{figure}
 
-\begin{figure}[H]
+Extending the integration to 200 orbits at a coarser step size of $100$ steps per orbit ($h = T/100 \approx 0.0628$, Figure~\ref{fig:kepler_200}) reverses the short-term ranking between RK4 and the symplectic methods. Classical RK4 develops a systematic, stair-stepped downward drift in total energy $E(t)$, losing a small increment of energy at every perihelion passage because its non-symplectic update slightly contracts phase-space volume in regions of high curvature. Since the semi-major axis satisfies $a = -\mu/(2E)$, this monotonic energy loss steadily shrinks the orbit. At the same time, RK4 fails to preserve quadratic invariants, producing a steady secular decay in angular momentum $L_z(t)$. Both Symplectic Euler and Velocity Verlet behave very differently: they show zero secular drift in energy over all 200 revolutions, with errors oscillating strictly within constant bounds because backward error analysis guarantees they track the exact flow of a nearby modified (shadow) Hamiltonian $\tilde{H} = H + \mathcal{O}(h^p)$. Because $L_z = x p_y - y p_x$ is a bilinear invariant of coordinates and momenta, both partitioned symplectic schemes also preserve angular momentum identically up to floating-point round-off ($\sim 10^{-15}$).
+
+The bottom panel of Figure~\ref{fig:kepler_200} reveals a subtler geometric effect in the symplectic solvers. Although the shadow Hamiltonian $\tilde{H}$ remains rotationally symmetric (which preserves $L_z$), its $\mathcal{O}(h^p)$ perturbation breaks the exact $1/r$ central-force symmetry required to conserve the Laplace-Runge-Lenz vector $\mathbf{A}$. Consequently, the perihelion angle $\varpi(t)$ drifts linearly in time. This artificial precession accumulates rapidly for first-order Symplectic Euler at $\mathcal{O}(h)$, whereas second-order Velocity Verlet reduces the drift rate dramatically to $\mathcal{O}(h^2)$.
+
+\begin{figure}[htbp]
     \centering
     \begin{subfigure}[t]{0.48\textwidth}
         \centering
@@ -609,49 +850,284 @@ We test the Kepler problem across a 10-orbit comparison of all four methods at $
     \caption{Kepler global convergence scaling (left) and per-integrator orbital portraits (right).}
 \end{figure}
 
-Comparing the individual orbital portraits in Figure~\ref{fig:kepler_indiv} against the 200-orbit invariant traces in Figure~\ref{fig:kepler_200} reveals four sharply distinct behaviors. Explicit Euler absorbs positive energy and angular momentum kicks on each close passage past the origin, quickly pushing the total energy toward zero and unbinding the orbit so that it spirals outward. Symplectic Euler maintains a strictly bound orbit over all 200 revolutions, conserving $L_z$ to machine precision ($\sim 10^{-15}$) and keeping relative energy error bounded. Because its $\mathcal{O}(h)$ shadow Hamiltonian perturbs the exact $1/r$ central potential, however, the LRL vector is no longer strictly conserved, producing rapid artificial perihelion precession that fills out a wide rosette in Figure~\ref{fig:kepler_indiv}. Velocity Verlet keeps exact $L_z$ conservation and tight energy bounds while reducing the shadow-Hamiltonian perturbation to $\mathcal{O}(h^2)$, suppressing artificial precession dramatically and keeping the 200-orbit ellipse closely aligned with the analytical orbit at the same cost of one force evaluation per step. Classical RK4 looks nearly exact over the first 10 orbits, with negligible short-term precession, yet over 200 orbits its non-symplectic contraction drains both energy and angular momentum at every perihelion passage, shrinking the semi-major axis and pulling the body into an unphysical inward spiral.
+Comparing the two-orbit convergence scaling (Figure~\ref{fig:kepler_conv}) against the isolated long-term orbital portraits (Figure~\ref{fig:kepler_indiv}) highlights the central trade-off in Hamiltonian numerical analysis. Over two orbits across $N \in \{500, 1000, 2000, 4000, 8000\}$ steps, the log-log error curves confirm the expected global convergence orders: Explicit Euler and Symplectic Euler scale with slope $1$ ($\mathcal{O}(h)$), Velocity Verlet scales with slope $2$ ($\mathcal{O}(h^2)$), and Classical RK4 scales with slope $4$ ($\mathcal{O}(h^4)$), outperforming all lower-order methods by several orders of magnitude in short-term position accuracy.
+
+Yet the individual portraits in Figure~\ref{fig:kepler_indiv} show that high local convergence order alone cannot substitute for geometric structure preservation over hundreds of orbits. Explicit Euler spirals outward to escape, while Symplectic Euler remains strictly confined within an annular band bounded by the true perihelion and aphelion radii, tracing a dense rosette due to its $\mathcal{O}(h)$ LRL precession. Classical RK4, despite its fourth-order accuracy and four force evaluations per step, drains both $E$ and $L_z$ into an unphysical inward spiral. Velocity Verlet strikes the strongest overall balance for long-time orbital mechanics: requiring only a single force evaluation per step, it conserves $L_z$ to machine precision, bounds energy indefinitely with $\mathcal{O}(h^2)$ amplitude, and suppresses artificial precession enough to keep the 200-orbit trajectory tightly aligned with the true analytical ellipse.
 
 \section{System III: Nonlinear Pendulum}
+\label{sec:pendulum}
 
-Choosing a downward-pointing vertical axis and angle $\phi$ as the generalized coordinate, the Lagrangian of the simple pendulum is $L = T - V = \frac{1}{2}ml^2\dot{\phi}^2 + mgl\cos\phi$. The canonical angular momentum is $p = \partial L / \partial \dot{\phi} = ml^2\dot{\phi}$, and applying the Legendre transformation gives the Hamiltonian
+\subsection{Lagrangian and Hamiltonian Derivation}
+
+Consider a point mass $m$ attached to a rigid, massless rod of length $l$ that pivots without friction in a vertical plane under uniform gravitational acceleration $g$ (Figure~\ref{fig:pendulum_schematic}). Choosing a downward-pointing vertical axis and measuring the angle $\phi$ counterclockwise from the lower equilibrium, the Cartesian coordinates of the bob are $x = l\sin\phi$ and $y = -l\cos\phi$, with squared speed $\dot{x}^2 + \dot{y}^2 = l^2\dot{\phi}^2$. Setting the reference level of gravitational potential energy at the pivot height gives
 \begin{equation}
-    H(\phi, p) = \frac{p^2}{2ml^2} - mgl\cos\phi.
+    T(\dot{\phi}) = \frac{1}{2}ml^2\dot{\phi}^2, \qquad V(\phi) = -mgl\cos\phi,
 \end{equation}
-Hamilton's equations follow immediately as
+and therefore the Lagrangian
 \begin{equation}
-    \dot{\phi} = \frac{\partial H}{\partial p} = \frac{p}{ml^2}, \qquad \dot{p} = -\frac{\partial H}{\partial \phi} = -mgl\sin\phi.
+    L(\phi, \dot{\phi}) = T - V = \frac{1}{2}ml^2\dot{\phi}^2 + mgl\cos\phi.
 \end{equation}
-Setting $m = 1$, $l = 1$, and $\omega_0 = \sqrt{g/l} = 1$, the conserved energy is $E = \frac{1}{2}p^2 - \omega_0^2 \cos\phi$. For small angles and small momenta, the constant-energy curves in phase space are nearly elliptical, matching the harmonic oscillator limit. At larger amplitudes, the trajectories deform substantially and the oscillation period grows with amplitude. The phase-space flow possesses unstable saddle points along the $p = 0$ axis at odd multiples of $\pi$, $\phi = (2k + 1)\pi$ ($k \in \mathbb{Z}$), corresponding to the pendulum balanced upside down at rest. The isoenergetic curve passing through these saddle points at $E_{\text{sep}} = +\omega_0^2$,
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[scale=1.05, >=Stealth]
+    % Ceiling support
+    \fill[gray!18] (-1.6, 0) rectangle (1.6, 0.22);
+    \draw[thick, gray!75!black] (-1.6, 0) -- (1.6, 0);
+
+    % Vertical reference line
+    \draw[dashed, gray!70] (0, 0) -- (0, -2.95);
+
+    % Circular path arc
+    \draw[blue!60!black, dashed, thick] (-125:2.6) arc (-125:-35:2.6);
+
+    % Pivot point
+    \coordinate (O) at (0, 0);
+    % Bob position at 35 deg from downward vertical (-55 deg polar)
+    \coordinate (B) at (-55:2.6);
+
+    % Rigid rod
+    \draw[very thick, black!85] (O) -- (B)
+        node[midway, above right=1pt, font=\small] {$l$};
+
+    % Pivot dot
+    \filldraw[fill=gray!30, draw=black, thick] (O) circle (2.6pt);
+
+    % Angle phi arc
+    \draw[thick, gray!80!black] (0, -0.75) arc (-90:-55:0.75);
+    \node[font=\small] at (-72.5:1.02) {$\phi$};
+
+    % Gravity vector mg
+    \draw[->, thick, red!75!black] (B) -- ++(0, -1.05)
+        node[right=2pt, font=\small] {$m\mathbf{g}$};
+
+    % Tangential momentum vector p
+    \draw[->, thick, blue!75!black] (B) -- ++(0.86, 0.60)
+        node[above right=1pt, font=\small] {$\mathbf{p}$};
+
+    % Pendulum bob
+    \filldraw[fill=blue!20, draw=blue!70!black, thick] (B) circle (4.5pt);
+    \node[below left=3pt, font=\small] at (B) {$m$};
+\end{tikzpicture}
+\caption{Geometry of the planar nonlinear simple pendulum. A bob of mass $m$ swings at angle $\phi$ on a rigid massless rod of length $l$ under uniform gravity $g$, tracing a circular arc in the vertical plane.}
+\label{fig:pendulum_schematic}
+\end{figure}
+
+Following the four-stage Hamiltonian procedure, we compute the canonical angular momentum conjugate to $\phi$ and invert for the angular velocity:
+\begin{equation}
+    p = \frac{\partial L}{\partial \dot{\phi}} = ml^2\dot{\phi} \implies \dot{\phi} = \frac{p}{ml^2}.
+\end{equation}
+Applying the Legendre transformation yields the phase-space Hamiltonian,
+\begin{equation}
+    H(\phi, p) = p\dot{\phi} - L = \frac{p^2}{2ml^2} - mgl\cos\phi.
+\end{equation}
+Hamilton's canonical equations of motion then follow directly as
+\begin{equation}
+    \dot{\phi} = \frac{\partial H}{\partial p} = \frac{p}{ml^2}, \qquad
+    \dot{p} = -\frac{\partial H}{\partial \phi} = -mgl\sin\phi.
+    \label{eq:pendulum_eom}
+\end{equation}
+
+Setting $m = 1$, $l = 1$, and $\omega_0 = \sqrt{g/l} = 1$, the conserved energy becomes $E = \frac{1}{2}p^2 - \omega_0^2\cos\phi$. For small angles and small momenta, the constant-energy contours in phase space are nearly elliptical, recovering the harmonic oscillator limit around the stable elliptic center at $(\phi, p) = (0, 0)$ where $E_{\min} = -\omega_0^2$. At larger amplitudes, the $\sin\phi$ restoring force softens relative to the linear approximation, deforming the trajectories and increasing the oscillation period with amplitude. Along the $p = 0$ axis, unstable hyperbolic saddle points appear at odd multiples of $\pi$, $\phi = (2k + 1)\pi$ ($k \in \mathbb{Z}$), corresponding to the pendulum balanced upside down at rest. The isoenergetic curve passing through these saddle points at $E_{\text{sep}} = +\omega_0^2$,
 \begin{equation}
     p = \pm 2\omega_0 \cos\!\left(\frac{\phi}{2}\right),
 \end{equation}
-is the separatrix. It divides the phase-space region containing bounded oscillatory (librational) trajectories ($E < \omega_0^2$) from purely rotational trajectories ($E > \omega_0^2$), which are periodic in $p$ but unbounded in $\phi \in (-\infty, \infty)$.
+forms the separatrix (Figure~\ref{fig:pendulum_phase}). It divides phase space into two topologically distinct regimes: bounded oscillatory (librational) trajectories for $-\omega_0^2 < E < \omega_0^2$, and unbounded rotational trajectories for $E > \omega_0^2$, which are periodic in $p$ while advancing continuously in $\phi \in (-\infty, \infty)$.
+
+\begin{figure}[!htbp]
+    \centering
+    % Helper macro: places a color-matched tangent arrowhead at (phi_deg, p)
+    \newcommand{\pendarrow}[2]{%
+        \pgfmathsetmacro{\phdeg}{#1}%
+        \pgfmathsetmacro{\pval}{#2}%
+        \pgfmathsetmacro{\phrad}{\phdeg*pi/180}%
+        \pgfmathsetmacro{\uph}{\pval}%
+        \pgfmathsetmacro{\vp}{-sin(\phdeg)}%
+        \pgfmathsetmacro{\spd}{sqrt(\uph*\uph + \vp*\vp)}%
+        \pgfmathsetmacro{\cval}{min(1000, max(0, \spd/3.2*1000))}%
+        \pgfmathsetmacro{\phend}{\phrad + 0.08*\uph/\spd}%
+        \pgfmathsetmacro{\pend}{\pval + 0.08*\vp/\spd}%
+        \edef\drawparrow{%
+            \noexpand\draw[
+                /utils/exec={\noexpand\pgfplotscolormapdefinemappedcolor{\cval}},
+                color=mapped color,
+                -{Stealth[length=3.8pt, width=2.8pt]},
+                line width=0.72pt
+            ] (axis cs:\phrad,\pval) -- (axis cs:\phend,\pend);%
+        }\drawparrow
+    }
+    \begin{tikzpicture}
+    \begin{axis}[
+        width=0.74\textwidth,
+        height=0.50\textwidth,
+        xmin=-4.2, xmax=4.2,
+        ymin=-3.2, ymax=3.2,
+        xtick={-3.14159, -1.57080, 0, 1.57080, 3.14159},
+        xticklabels={$-\pi$, $-\frac{\pi}{2}$, $0$, $\frac{\pi}{2}$, $\pi$},
+        xlabel={Angle $\phi$ (rad)},
+        ylabel={Canonical momentum $p$},
+        title={Nonlinear Pendulum Phase Space ($m = l = \omega_0 = 1$)},
+        colormap/viridis,
+        point meta min=0,
+        point meta max=3.2,
+        colorbar,
+        colorbar style={ylabel={Phase-space speed $\|\dot{\mathbf{z}}\|$}},
+        axis line style={gray!70},
+        tick style={gray!70},
+        clip=true
+    ]
+        % Coordinate axes
+        \draw[gray!40, thin] (axis cs:-4.2,0) -- (axis cs:4.2,0);
+        \draw[gray!40, thin] (axis cs:0,-3.2) -- (axis cs:0,3.2);
+
+        % Dense central libration orbits: k = sin(phi_max / 2)
+        \pgfplotsinvokeforeach{0.14, 0.28, 0.42, 0.56, 0.69, 0.80, 0.89, 0.955, 0.99}{
+            \addplot[
+                mesh,
+                line width=0.65pt,
+                domain=0:360,
+                samples=100,
+                variable=\t,
+                point meta={sqrt((2*#1*cos(\t))^2 + (2*#1*sin(\t)*sqrt(max(0, 1 - (#1*sin(\t))^2)))^2)}
+            ] ({2*asin(#1*sin(\t))*pi/180}, {2*#1*cos(\t)});
+        }
+        % Staggered arrowheads on central libration orbits
+        \pgfplotsinvokeforeach{0.28, 0.56, 0.80, 0.955}{
+            \pendarrow{0}{2*#1}
+            \pendarrow{0}{-2*#1}
+        }
+
+        % Dense neighboring libration cells (shifted by +-2*pi)
+        \pgfplotsinvokeforeach{0.28, 0.48, 0.66, 0.80, 0.91, 0.975}{
+            \addplot[
+                mesh,
+                line width=0.65pt,
+                domain=0:360,
+                samples=85,
+                variable=\t,
+                point meta={sqrt((2*#1*cos(\t))^2 + (2*#1*sin(\t)*sqrt(max(0, 1 - (#1*sin(\t))^2)))^2)}
+            ] ({2*pi + 2*asin(#1*sin(\t))*pi/180}, {2*#1*cos(\t)});
+            \addplot[
+                mesh,
+                line width=0.65pt,
+                domain=0:360,
+                samples=85,
+                variable=\t,
+                point meta={sqrt((2*#1*cos(\t))^2 + (2*#1*sin(\t)*sqrt(max(0, 1 - (#1*sin(\t))^2)))^2)}
+            ] ({-2*pi + 2*asin(#1*sin(\t))*pi/180}, {2*#1*cos(\t)});
+        }
+
+        % Separatrix (E = 1): central and adjacent lobes
+        \addplot[
+            mesh,
+            line width=1.15pt,
+            domain=-245:245,
+            samples=150,
+            variable=\t,
+            point meta={sqrt(4*cos(\t/2)^2 + sin(\t)^2)}
+        ] ({\t*pi/180}, {2*abs(cos(\t/2))});
+        \addplot[
+            black,
+            dashed,
+            line width=0.9pt,
+            domain=-245:245,
+            samples=130,
+            variable=\t
+        ] ({\t*pi/180}, {2*abs(cos(\t/2))});
+
+        \addplot[
+            mesh,
+            line width=1.15pt,
+            domain=-245:245,
+            samples=150,
+            variable=\t,
+            point meta={sqrt(4*cos(\t/2)^2 + sin(\t)^2)}
+        ] ({\t*pi/180}, {-2*abs(cos(\t/2))});
+        \addplot[
+            black,
+            dashed,
+            line width=0.9pt,
+            domain=-245:245,
+            samples=130,
+            variable=\t
+        ] ({\t*pi/180}, {-2*abs(cos(\t/2))});
+
+        \pendarrow{-80}{2*cos(-40)}
+        \pendarrow{80}{2*cos(40)}
+        \pendarrow{80}{-2*cos(40)}
+        \pendarrow{-80}{-2*cos(-40)}
+
+        % Dense unbound rotational orbits (E > 1)
+        \pgfplotsinvokeforeach{1.08, 1.24, 1.48, 1.78, 2.15, 2.60, 3.12, 3.72, 4.40, 5.15}{
+            \addplot[
+                mesh,
+                line width=0.65pt,
+                domain=-245:245,
+                samples=115,
+                variable=\t,
+                point meta={sqrt(2*(#1 + cos(\t)) + sin(\t)^2)}
+            ] ({\t*pi/180}, {sqrt(2*(#1 + cos(\t)))});
+            \addplot[
+                mesh,
+                line width=0.65pt,
+                domain=-245:245,
+                samples=115,
+                variable=\t,
+                point meta={sqrt(2*(#1 + cos(\t)) + sin(\t)^2)}
+            ] ({\t*pi/180}, {-sqrt(2*(#1 + cos(\t)))});
+        }
+        % Arrowheads at phi = 0 for lower rotational bands
+        \pgfplotsinvokeforeach{1.08, 1.48, 2.15, 3.12}{
+            \pendarrow{0}{sqrt(2*(#1 + 1))}
+            \pendarrow{0}{-sqrt(2*(#1 + 1))}
+        }
+        % Arrowheads at phi = +-pi for alternating and upper rotational bands
+        \pgfplotsinvokeforeach{1.24, 1.78, 2.60, 3.72, 5.15}{
+            \pendarrow{-180}{sqrt(2*(#1 - 1))}
+            \pendarrow{180}{sqrt(2*(#1 - 1))}
+            \pendarrow{-180}{-sqrt(2*(#1 - 1))}
+            \pendarrow{180}{-sqrt(2*(#1 - 1))}
+        }
+
+        % Elliptic center at (0, 0)
+        \addplot[only marks, mark=*, mark size=2.6pt, color=red!85!black, mark options={draw=white, line width=0.5pt}] coordinates {(0,0)};
+        % Hyperbolic saddle points at (+-pi, 0)
+        \addplot[only marks, mark=diamond*, mark size=3.2pt, color=black, mark options={draw=white, line width=0.5pt}] coordinates {(-3.14159,0) (3.14159,0)};
+    \end{axis}
+    \end{tikzpicture}
+    \caption{Phase-space portrait of the reduced nonlinear pendulum ($m = l = \omega_0 = 1$). Closed trajectories around the elliptic center at $(0, 0)$ (red dot) represent bound libration ($E < 1$), while open curves outside the dashed separatrix ($E_{\text{sep}} = 1$) represent continuous rotation ($E > 1$). Black diamonds mark the unstable inverted saddle points at $(\pm\pi, 0)$.}
+    \label{fig:pendulum_phase}
+\end{figure}
 
 Unlike the harmonic oscillator, the nonlinear pendulum cannot be solved in terms of elementary functions for arbitrary amplitudes. For a pendulum released from rest at $\phi_0 \in (0, \pi)$ with $p_0 = 0$, energy conservation yields an exact expression for the oscillation period in terms of the complete elliptic integral of the first kind,
 \begin{equation}
     T = \frac{4}{\omega_0} \int_0^{\pi/2} \frac{d\psi}{\sqrt{1 - k^2 \sin^2\psi}} = \frac{4}{\omega_0} K(k^2), \qquad k = \sin\!\left(\frac{\phi_0}{2}\right).
 \end{equation}
-For small angles, $k \to 0$ and $K(0) = \pi/2$, recovering the familiar linear period $T_0 = 2\pi/\omega_0$. As $\phi_0 \to \pi$, however, $k \to 1$ and the period diverges, reflecting the fact that a pendulum released very close to the inverted equilibrium lingers near the top for a long time before swinging back down. For the numerical benchmarks below, the exact reference trajectory $\phi(t)$ and $p(t)$ is evaluated directly using SciPy's built-in elliptic functions.
+For small angles, $k \to 0$ and $K(0) = \pi/2$, recovering the familiar linear period $T_0 = 2\pi/\omega_0$. As $\phi_0 \to \pi$, however, $k \to 1$ and the period diverges logarithmically, reflecting the fact that a pendulum released very close to the inverted equilibrium lingers near the top for a long time before swinging back down. For the numerical benchmarks below, the exact reference trajectory $\phi(t)$ and $p(t)$ is evaluated directly using SciPy's built-in elliptic functions.
 
 \subsection{Near-Separatrix Stress Test and Individual Analysis}
 
-To test how well each integrator preserves qualitative motion near the unstable equilibria, we release the pendulum very close to the inverted position at $\phi_0 = 0.95\pi$ ($p_0 = 0$) and integrate over $3$ nonlinear periods with $N = 600$ steps (Figure~\ref{fig:pend_sep}), paired with a 2-period interactive animation (Figure~\ref{fig:pend_anim}). We also verify global convergence at moderate nonlinear amplitude ($\phi_0 = 2.0\text{ rad}$, $t \in [0, 20]$, $N \in \{200, 400, 800, 1600, 3200\}$) in Figure~\ref{fig:pend_conv}.
+To examine how faithfully each integrator preserves the qualitative topology of Hamiltonian phase space near an unstable equilibrium, we release the pendulum very close to the inverted position at $\phi_0 = 0.95\pi$ with $p_0 = 0$. At this initial angle, the exact total energy is $E_0 = -\cos(0.95\pi) \approx 0.9877$, which lies only $\Delta E = E_{\text{sep}} - E_0 \approx 0.0123$ below the separatrix threshold $E_{\text{sep}} = 1$. Any spurious positive energy drift exceeding $0.0123$ is therefore sufficient to push the numerical trajectory across the homoclinic boundary and fundamentally alter the physics from libration to rotation. We integrate this stress test over $3$ nonlinear periods with $N = 600$ steps (Figure~\ref{fig:pend_sep}), pair it with a 2-period interactive animation (Figure~\ref{fig:pend_anim}), and complement the qualitative study with a global convergence benchmark at moderate nonlinear amplitude ($\phi_0 = 2.0\text{ rad}$, $t \in [0, 20]$, $N \in \{200, 400, 800, 1600, 3200\}$) alongside isolated per-integrator phase-space portraits (Figures~\ref{fig:pend_conv} and \ref{fig:pend_indiv}).
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
     \centering
-    \includegraphics[width=\textwidth]{pendulum_separatrix.png}
-    \caption{Near-separatrix nonlinear pendulum diagnostics ($\phi_0 = 0.95\pi$, $3T$, $N = 600$). Explicit Euler gains enough artificial energy to cross $E_{\text{sep}} = 1$ and enter unphysical rotation.}
+    \includegraphics[width=0.92\textwidth]{pendulum_separatrix.png}
+    \caption{Near-separatrix nonlinear pendulum diagnostics ($\phi_0 = 0.95\pi$, $3T$, $N = 600$). Explicit Euler gains enough artificial energy on the first swing to cross $E_{\text{sep}} = 1$ and enter unphysical rotation, whereas the remaining three integrators stay bound.}
     \label{fig:pend_sep}
 \end{figure}
 
-\begin{figure}[H]
+Figure~\ref{fig:pend_sep} captures the sharp contrast in numerical behavior across the three nonlinear periods. In the exact reference solution, the angle $\phi(t)$ forms flat-topped plateaus near $\pm 0.95\pi$ where the bob nearly stalls against gravity, interrupted by rapid swings through the bottom equilibrium at $\phi = 0$ where the momentum peaks near $p \approx \pm 2$. Explicit Euler fails qualitatively on its very first downswing. Because its non-symplectic update systematically injects energy during the rapid acceleration through the bottom of the arc, $E(t)$ climbs past $E_{\text{sep}} = 1$ before the bob even reaches the opposite turning point. Once above the separatrix, the pendulum passes cleanly over the top equilibrium and enters unbounded rotation, with $\phi(t)$ growing monotonically in time while its energy continues to ratchet upward. By contrast, Symplectic Euler, Velocity Verlet, and Classical RK4 all keep total energy strictly below $E_{\text{sep}} = 1$ across all three periods. The energy trace shows that Symplectic Euler exhibits noticeable periodic fluctuations that spike during each high-speed bottom passage, while Velocity Verlet suppresses those oscillations by roughly two orders of magnitude and maintains an almost flat energy profile at the same cost of one force evaluation per step.
+
+\begin{figure}[!htbp]
     \centering
-    \animategraphics[loop, controls, width=0.88\textwidth]{15}{frames/pendulum/frame_}{000}{049}
+    \animategraphics[loop, controls, width=0.62\textwidth]{15}{frames/pendulum/frame_}{000}{199}
     \caption{Interactive 2-period animation of the near-separatrix Nonlinear Pendulum showing bob motion, angle, phase space, and total energy (open in Adobe Acrobat Reader or Okular to play).}
     \label{fig:pend_anim}
 \end{figure}
 
-\begin{figure}[H]
+The interactive animation in Figure~\ref{fig:pend_anim} clarifies the physical mechanism behind these diagnostics by linking the bob's real-space motion directly to its phase-space trajectory and energy trace. As the bob approaches the top of the circle near $\phi = \pm 0.95\pi$, the phase-space marker creeps slowly toward the saddle point at $(\pm\pi, 0)$, where the local flow is exponentially sensitive to tiny perturbations. Even a small energy error introduced during the fast bottom swing translates into a substantial change in how long the bob pauses near the inverted equilibrium. Watching the four solvers advance simultaneously makes the divergence unmistakable: Explicit Euler carries too much momentum through the bottom of the arc and whips continuously over the top, whereas the two symplectic integrators and RK4 reverse direction cleanly before reaching $\pm\pi$.
+
+\begin{figure}[!htbp]
     \centering
     \begin{subfigure}[t]{0.48\textwidth}
         \centering
@@ -669,40 +1145,105 @@ To test how well each integrator preserves qualitative motion near the unstable 
     \caption{Nonlinear pendulum convergence scaling (left) and per-integrator phase-space portraits (right).}
 \end{figure}
 
-Close to the separatrix, even modest numerical energy errors can change the qualitative character of the motion, as seen when each integrator is isolated in Figure~\ref{fig:pend_indiv}. Explicit Euler injects artificial energy on its very first swing, pushing $E(t)$ above $E_{\text{sep}} = \omega_0^2$; once the trajectory crosses the saddle-point boundary, the pendulum flips over the top into unbounded rotation, completely misrepresenting the physical system. Symplectic Euler keeps its energy error bounded strictly below $E_{\text{sep}}$ and therefore preserves bounded oscillation, though its first-order shadow Hamiltonian introduces a noticeable phase lag relative to the exact reference solution as the bob lingers near the turning points $\phi = \pm\pi$. Velocity Verlet preserves both bounded oscillation and a much tighter phase-space contour across all three periods, keeping energy oscillations well below the separatrix. Classical RK4 achieves the smallest short-term phase error over these three periods thanks to its fourth-order local accuracy, yet just as in the harmonic oscillator and Kepler tests, its non-symplectic contraction slowly drains energy over extended integrations, damping the pendulum gradually inward away from the separatrix.
+The moderate-amplitude convergence study in Figure~\ref{fig:pend_conv} confirms that all four methods achieve their theoretical global convergence orders on a nonlinear autonomous system when measured against the exact elliptic-function reference over $t \in [0, 20]$. Explicit Euler and Symplectic Euler both decrease linearly with slope $1$ ($\mathcal{O}(h)$), Velocity Verlet decreases quadratically with slope $2$ ($\mathcal{O}(h^2)$), and Classical RK4 decreases steeply with slope $4$ ($\mathcal{O}(h^4)$), reaching roughly four to five orders of magnitude lower short-term angle error than Velocity Verlet at the finest step sizes.
+
+Isolating each solver's near-separatrix phase-space portrait in Figure~\ref{fig:pend_indiv} demonstrates why qualitative structure preservation remains decisive near dynamical boundaries. Explicit Euler immediately breaks out of the closed libration eye and spirals outward along open rotational waves, completely misrepresenting the physical regime. Symplectic Euler preserves the closed librational topology and stays strictly inside the separatrix across every oscillation, though its $\mathcal{O}(h)$ shadow Hamiltonian visibly distorts the eye-shaped contour and introduces a cumulative phase lag as the bob lingers near the turning points. Velocity Verlet eliminates almost all of that geometric distortion, tracing a crisp, symmetric closed loop that hugs the exact near-separatrix curve while keeping energy oscillations tightly bounded below $E_{\text{sep}}$. Over three periods, Classical RK4 produces the closest match to the exact trajectory in both phase and amplitude due to its fourth-order accuracy; however, just as observed in the harmonic oscillator and Kepler benchmarks, its non-symplectic contraction slowly drains energy over extended integrations, gradually pulling the pendulum inward away from the separatrix toward smaller amplitudes.
 
 \section{Real-World Application: Beam Dynamics and Accelerator Physics}
+\label{sec:beam_dynamics}
 
-The numerical pathologies demonstrated across our three benchmark systems are not merely academic; they directly govern the simulation of charged-particle beams in modern accelerators and storage rings, such as those operated at the Facility for Rare Isotope Beams (FRIB). In magnetic transport lines, linear accelerators, and circular rings, the motion of an ensemble of charged particles through conservative electric and magnetic fields is formulated as a Hamiltonian system in which the longitudinal path length $s$ along the reference orbit plays the role of the independent time variable \cite{berz2014}. In this representation, Liouville's Theorem translates directly into the conservation of the six-dimensional phase-space volume occupied by the beam, a fundamental invariant known as beam emittance. Because transverse betatron oscillations around the design orbit behave to leading order like coupled harmonic oscillators, any non-symplectic integrator that fails to preserve the Jacobian condition $M^\top J M = J$ will artificially inflate or damp the simulated beam emittance, just as Explicit Euler and RK4 distorted the phase-space ellipse of the one-dimensional harmonic oscillator.
+The numerical pathologies demonstrated across our three benchmark systems are not merely academic; they directly govern the simulation of charged-particle beams in modern accelerators and storage rings, such as those operated at the Facility for Rare Isotope Beams (FRIB). In magnetic transport lines, linear accelerators, and circular rings, the motion of an ensemble of charged particles through conservative electric and magnetic fields is formulated as a Hamiltonian system in which the longitudinal path length $s$ along the reference orbit plays the role of the independent time variable \cite{berz2014}. For one-dimensional transverse motion in the paraxial approximation, the reduced beam Hamiltonian takes the separable form
+\begin{equation}
+    H_{\perp}(x, p_x; s) = \underbrace{\frac{p_x^2}{2}}_{H_{\text{drift}}} + \underbrace{\frac{1}{2}K(s)x^2 + \frac{1}{6}S(s)x^3 + \cdots}_{H_{\text{kick}}},
+    \label{eq:beam_hamiltonian}
+\end{equation}
+where $x$ is the transverse displacement from the design orbit, $p_x = x'$ is the normalized transverse momentum, $K(s)$ is the linear quadrupole focusing gradient, and $S(s)$ represents nonlinear sextupole fields used to correct chromatic aberrations. In this canonical representation, Liouville's Theorem translates directly into the conservation of the six-dimensional phase-space volume occupied by the beam, a fundamental invariant known as beam emittance. Because the linear focusing term $\frac{1}{2}K(s)x^2$ produces transverse betatron oscillations that behave to leading order like coupled harmonic oscillators, any non-symplectic integrator that violates the symplectic condition $M^\top J M = J$ will artificially inflate or damp the simulated beam emittance, just as Explicit Euler and RK4 distorted the phase-space ellipse of the one-dimensional harmonic oscillator (Figure~\ref{fig:beam_emittance}).
 
-This requirement becomes decisive in multi-turn tracking simulations for storage rings, where particles routinely complete $10^6$ to $10^9$ revolutions. Over such extended horizons, the small per-step phase-space contraction of a high-order non-symplectic scheme like classical RK4 accumulates exactly as it did in our 200-orbit Kepler benchmark, producing artificial emittance damping or gradual orbital decay that can mask genuine physical instabilities or predict spurious beam loss. Equally critical is the determination of a machine's dynamic aperture, the boundary in phase space separating stable, bounded betatron motion from chaotic, unbounded trajectories driven by nonlinear multipole fields such as sextupoles and octupoles. Near these nonlinear resonances, the phase-space topology closely resembles the separatrix of the nonlinear pendulum; a non-symplectic solver that injects even modest artificial energy can push simulated particles across a resonance boundary into unphysical loss, invalidating the accelerator design. For these reasons, production beam-dynamics codes model magnetic lattices using symplectic drift-kick maps, which are direct generalizations of the Velocity Verlet splitting studied here, guaranteeing exact preservation of phase-space structure over arbitrarily many turns \cite{berz2014}.
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[scale=0.95, >=Stealth]
+    % Panel 1: Initial Beam Ellipse
+    \begin{scope}[shift={(0,0)}]
+        \draw[->, gray!70] (-1.65, 0) -- (1.65, 0) node[right, font=\footnotesize, black] {$x$};
+        \draw[->, gray!70] (0, -1.35) -- (0, 1.35) node[above, font=\footnotesize, black] {$p_x$};
+        \filldraw[fill=blue!18, draw=blue!75!black, thick] (0,0) ellipse (1.05 and 0.55);
+        \node[font=\footnotesize\bfseries, align=center] at (0, -1.78) {Initial Beam\\($\text{Area} = \pi\varepsilon_0$)};
+    \end{scope}
+
+    % Arrow from Panel 1 to Panel 2
+    \draw[->, thick, black!75] (1.95, 0.25) -- (3.05, 0.25)
+        node[midway, above, font=\scriptsize] {Symplectic};
+    \node[font=\scriptsize, gray!70!black] at (2.5, -0.02) {($\det M = 1$)};
+
+    % Panel 2: Symplectic Transport (Rotated/Sheared, Same Area)
+    \begin{scope}[shift={(4.9,0)}]
+        \draw[->, gray!70] (-1.65, 0) -- (1.65, 0) node[right, font=\footnotesize, black] {$x$};
+        \draw[->, gray!70] (0, -1.35) -- (0, 1.35) node[above, font=\footnotesize, black] {$p_x$};
+        \draw[dashed, gray!55] (0,0) ellipse (1.05 and 0.55);
+        \begin{scope}[rotate=36]
+            \filldraw[fill=teal!20, draw=teal!75!black, thick] (0,0) ellipse (1.28 and 0.45);
+        \end{scope}
+        \node[font=\footnotesize\bfseries, align=center] at (0, -1.78) {Drift-Kick / Verlet\\(Emittance Preserved)};
+    \end{scope}
+
+    % Arrow from Panel 2 to Panel 3 (Comparison label)
+    \node[font=\footnotesize, gray!70!black] at (7.45, 0.05) {vs.};
+
+    % Panel 3: Non-Symplectic Distortion (Expansion & Damping)
+    \begin{scope}[shift={(9.85,0)}]
+        \draw[->, gray!70] (-1.65, 0) -- (1.65, 0) node[right, font=\footnotesize, black] {$x$};
+        \draw[->, gray!70] (0, -1.35) -- (0, 1.35) node[above, font=\footnotesize, black] {$p_x$};
+        % Artificial inflation (Euler)
+        \begin{scope}[rotate=36]
+            \filldraw[fill=red!12, draw=red!75!black, thick, dashed] (0,0) ellipse (1.58 and 0.68);
+        \end{scope}
+        % Exact area reference
+        \begin{scope}[rotate=36]
+            \draw[gray!65, dotted, thick] (0,0) ellipse (1.28 and 0.45);
+        \end{scope}
+        % Artificial contraction (RK4)
+        \begin{scope}[rotate=36]
+            \filldraw[fill=orange!25, draw=orange!80!black, thick] (0,0) ellipse (0.86 and 0.30);
+        \end{scope}
+        \node[font=\scriptsize, red!75!black] at (0.88, 1.05) {Euler};
+        \node[font=\scriptsize, orange!80!black] at (-0.82, -0.82) {RK4};
+        \node[font=\footnotesize\bfseries, align=center] at (0, -1.78) {Non-Symplectic\\(Spurious Growth / Decay)};
+    \end{scope}
+\end{tikzpicture}
+\caption{Geometric interpretation of Liouville's Theorem in transverse beam dynamics. A symplectic drift-kick integrator shears and rotates the Courant--Snyder phase-space ellipse while conserving its enclosed emittance $\varepsilon_0$ exactly, whereas non-symplectic schemes artificially inflate (Explicit Euler) or contract (Classical RK4) the phase-space area over many turns.}
+\label{fig:beam_emittance}
+\end{figure}
+
+This structural requirement becomes decisive in multi-turn tracking simulations for storage rings, where particles routinely complete $10^6$ to $10^9$ revolutions. Over such extended horizons, the small per-step phase-space contraction of a high-order non-symplectic scheme like Classical RK4 accumulates exactly as it did in our 200-orbit Kepler benchmark, producing artificial emittance damping or gradual orbital decay that can mask genuine physical instabilities or predict spurious beam loss. Equally critical is the determination of a machine's dynamic aperture, the boundary in phase space separating stable, bounded betatron motion from chaotic, unbounded trajectories driven by nonlinear multipole fields such as sextupoles and octupoles. Near these nonlinear resonances, the phase-space topology closely resembles the separatrix of the nonlinear pendulum; a non-symplectic solver that injects even modest artificial energy can push simulated particles across a resonance boundary into unphysical loss, invalidating the accelerator design. Because Equation~\eqref{eq:beam_hamiltonian} separates cleanly into an exact free-space drift $H_{\text{drift}}$ and a thin-lens magnetic kick $H_{\text{kick}}$, production beam-dynamics codes model magnetic lattices using symplectic drift-kick-drift maps, which are direct generalizations of the Velocity Verlet splitting studied here and guarantee exact preservation of phase-space volume over arbitrarily many turns \cite{berz2014}.
 
 \section{Synthesis and Conclusion}
+\label{sec:conclusion}
 
-Table~\ref{tab:comparison} summarizes the numerical behavior observed across all three Hamiltonian benchmarks. Taken together, the linear harmonic oscillator, the singular two-body Kepler problem, and the near-separatrix pendulum show that local truncation order alone is an incomplete measure of numerical fidelity for conservative classical mechanics.
+Table~\ref{tab:comparison} synthesizes the numerical behavior observed across all three Hamiltonian benchmarks. Taken together, the linear harmonic oscillator, the singular two-body Kepler problem, and the near-separatrix pendulum demonstrate that local truncation order alone is an incomplete measure of numerical fidelity for conservative classical mechanics.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering
-\caption{Cross-system comparison of numerical integrator behavior across the three benchmarks.}
+\caption{Cross-system comparison of numerical integrator behavior across the three Hamiltonian benchmarks.}
 \label{tab:comparison}
 \vspace{0.4em}
-\begin{tabular}{@{}p{2.7cm}p{3.6cm}p{4.3cm}p{3.8cm}@{}}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}p{2.6cm}p{3.5cm}p{4.3cm}p{3.8cm}@{}}
 \toprule
 \textbf{System} & \textbf{Explicit Euler} & \textbf{Symplectic Euler / Verlet} & \textbf{Classical RK4} \\
 \midrule
-SHO ($h = 0.1$) & Exact $E_n = (1+\omega^2 h^2)^n E_0$ blow-up. & Exact shadow ellipses $\tilde{H}_{\text{SE}}$ (tilted) and $\tilde{H}_{\text{VV}}$ (symmetric). & High short-term precision; damped-like $(1 - \frac{1}{72}(\omega h)^6)$ energy decay. \\
+SHO ($h = 0.1$) & Exact $E_n = (1+\omega^2 h^2)^n E_0$ blow-up. & Exact shadow ellipses $\tilde{H}_{\text{SE}}$ (tilted) and $\tilde{H}_{\text{VV}}$ (symmetric). & High short-term precision; secular $(1 - \frac{1}{72}(\omega h)^6)$ energy decay. \\
 \addlinespace
-Kepler ($e = 0.6$) & Rapid outward spiral and orbital escape. & Machine-precision $L_z$; bounded $E$; Verlet suppresses LRL precession. & Accurate over $\sim 10$ orbits; secular $E, L_z$ decay and inward spiral over 200 orbits. \\
+Kepler ($e = 0.6$) & Rapid outward spiral and early orbital escape. & Machine-precision $L_z$; bounded $E$; Verlet suppresses LRL precession. & Accurate over $\sim 10$ orbits; secular $E, L_z$ decay and inward spiral over 200 orbits. \\
 \addlinespace
-Pendulum ($\phi_0 = 0.95\pi$) & Crosses $E_{\text{sep}}$ at saddle point into rotation. & Respects separatrix topology; remains in bounded libration. & Low short-term phase error; long-term amplitude damping. \\
+Pendulum ($\phi_0 = 0.95\pi$) & Crosses $E_{\text{sep}}$ at saddle point into unphysical rotation. & Respects separatrix topology; remains in bounded libration. & Low short-term phase error; gradual long-term amplitude damping. \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Classical RK4 remains a strong choice when high trajectory accuracy is needed over short time intervals, but its violation of Liouville's Theorem introduces secular dissipation analogous to artificial damping, gradually draining energy and angular momentum over long runs while costing four force evaluations per step. Velocity Verlet, by contrast, combines second-order accuracy, time-reversibility, machine-precision angular momentum conservation for central forces, and bounded shadow-Hamiltonian energy errors at the cost of a single force evaluation per step. At equal computational cost, running Velocity Verlet with step size $h/4$ cuts its energy error by a factor of $16$ while preserving the phase-space geometry and bounded virial behavior of the exact Hamiltonian flow. For long-time simulations in celestial mechanics, accelerator physics, and molecular dynamics, respecting the symplectic structure of Hamilton's equations is far more important than maximizing local order alone.
+Classical RK4 remains a strong choice when high trajectory accuracy is needed over short time intervals, but its violation of Liouville's Theorem introduces secular phase-space contraction analogous to artificial damping, gradually draining energy and angular momentum over extended runs while requiring four force evaluations per step. Velocity Verlet, by contrast, combines second-order accuracy, time-reversibility, machine-precision angular momentum conservation for central forces, and bounded shadow-Hamiltonian energy errors at the cost of a single force evaluation per step. At equal computational cost, running Velocity Verlet with step size $h/4$ reduces its energy error by a factor of $16$ while preserving the phase-space geometry, separatrix boundaries, and long-time virial behavior of the exact Hamiltonian flow. For long-time simulations in celestial mechanics, accelerator physics, and molecular dynamics, respecting the symplectic geometry of Hamilton's equations is far more decisive than maximizing local convergence order alone.
 
 \addcontentsline{toc}{section}{References}
-\begin{thebibliography}{5}
+\begin{thebibliography}{9}
 
 \bibitem{goldstein2002}
 H.~Goldstein, C.~Poole, and J.~Safko,
