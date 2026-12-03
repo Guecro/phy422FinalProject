@@ -956,19 +956,19 @@ for i in range(1, num_steps):
             \filldraw[fill=blue!18, draw=blue!75!black, thick] (0,0) ellipse (1.05 and 0.55);
             \node[font=\tiny\bfseries, align=center] at (0, -1.55) {Initial Beam ($\text{Area} = \pi\varepsilon_0$)};
         \end{scope}
-        \draw[->, thick, black!75] (1.95, 0.20) -- (3.05, 0.20) node[midway, above, font=\tiny] {Symplectic};
-        \node[font=\tiny, gray!70!black] at (2.5, -0.05) {($\det M = 1$)};
-        \begin{scope}[shift={(4.9,0)}]
+        \draw[->, thick, black!75] (2.15, 0.20) -- (3.25, 0.20) node[midway, above, font=\tiny] {Symplectic};
+        \node[font=\tiny, gray!70!black] at (2.6, -0.4) {($\det M = 1$)};
+        \begin{scope}[shift={(6,0)}]
             \draw[->, gray!70] (-1.65, 0) -- (1.65, 0) node[right, font=\tiny, black] {$x$};
             \draw[->, gray!70] (0, -1.25) -- (0, 1.25) node[above, font=\tiny, black] {$p_x$};
             \draw[dashed, gray!55] (0,0) ellipse (1.05 and 0.55);
             \begin{scope}[rotate=36]
                 \filldraw[fill=teal!20, draw=teal!75!black, thick] (0,0) ellipse (1.28 and 0.45);
             \end{scope}
-            \node[font=\tiny\bfseries, align=center] at (0, -1.55) {Drift-Kick / Verlet (Emittance Preserved)};
+            \node[font=\tiny\bfseries, align=center] at (0, -1.55) {Verlet (Emittance Preserved)};
         \end{scope}
-        \node[font=\tiny, gray!70!black] at (7.45, 0.05) {vs.};
-        \begin{scope}[shift={(9.85,0)}]
+        \node[font=\tiny, gray!70!black] at (9.5, 0.05) {vs.};
+        \begin{scope}[shift={(13,0)}]
             \draw[->, gray!70] (-1.65, 0) -- (1.65, 0) node[right, font=\tiny, black] {$x$};
             \draw[->, gray!70] (0, -1.25) -- (0, 1.25) node[above, font=\tiny, black] {$p_x$};
             \begin{scope}[rotate=36]
