@@ -8,7 +8,7 @@
 \usepackage[draft]{animate}
 \usepackage{booktabs}
 \usepackage{array}
-\usepackage{xcolor}
+\usepackage[dvipsnames]{xcolor}
 \usepackage{float}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta, decorations.pathmorphing, decorations.markings, patterns, calc}
@@ -18,8 +18,8 @@
 
 \graphicspath{{../../output/}}
 
-\title{\textbf{Evaluating Symplectic and Non-Symplectic Integrators in Classical Hamiltonian Systems}}
-\author{\textbf{Guilherme Roda} \\
+\title{\vspace{-1cm}\textbf{Evaluating Symplectic and Non-Symplectic Integrators in Classical Hamiltonian Systems}}
+\author{\textbf{Guilherme Eckert Roda} \\
 Department of Physics and Astronomy, Michigan State University \\
 Facility for Rare Isotope Beams, Michigan State University}
 \date{December 2026}
@@ -41,6 +41,19 @@ Facility for Rare Isotope Beams, Michigan State University}
 
             \vspace{0.5em}
             To view the animations properly, please open this PDF in \textbf{Adobe Acrobat Reader}. Browser-based PDF viewers and standard preview apps may display static frames only.
+        \end{minipage}%
+    }
+\end{center}
+\vspace*{\fill}
+\begin{center}
+    \setlength{\fboxsep}{14pt}
+    \setlength{\fboxrule}{1pt}
+    \fcolorbox{ForestGreen!65!black}{ForestGreen!4!white}{%
+        \begin{minipage}{0.82\textwidth}
+            \textbf{\large\textcolor{ForestGreen!65!black}{Scope \& Companion Materials}}
+
+            \vspace{0.6em}
+            If you would like access to the GitHub repository containing all simulation and animation scripts, please feel free to reach out.
         \end{minipage}%
     }
 \end{center}
@@ -544,7 +557,7 @@ We benchmark the harmonic oscillator with $q_0 = 1.0$, $p_0 = 0.0$, $m = 1.0$, a
     \caption{Global convergence scaling (left) and per-integrator energy diagnostics (right) for the SHO.}
 \end{figure}
 
-Because Explicit Euler's exponential energy growth compresses the vertical axis in Figure~\ref{fig:sho_all}, isolating each scheme on its own vertical scale in Figure~\ref{fig:sho_indiv} is essential to see its true dynamics. Explicit Euler follows the predicted geometric growth curve, gaining over $600\%$ of its initial energy by $t = 20$ and violating both energy conservation and the virial balance. Symplectic Euler eliminates this blow-up completely, confining $\Delta E(t)$ to a periodic oscillation of amplitude $\approx 2.5 \times 10^{-2}$ governed by the tilted ellipse $\tilde{H}_{\text{SE}}$. Velocity Verlet preserves the same periodic character while cutting the oscillation amplitude by roughly two orders of magnitude to $\approx 1.2 \times 10^{-3}$, reflecting its untilted $\mathcal{O}(h^2)$ invariant $\tilde{H}_{\text{VV}}$. Classical RK4 looks indistinguishable from the exact trajectory on the combined plot at $h = 0.1$, yet zooming in to the $10^{-8}$ scale in Figure~\ref{fig:sho_indiv} reveals a steady, monotonic downward energy ramp, and the long-horizon animation in Figure~\ref{fig:sho_anim} confirms that this artificial contraction eventually pulls the trajectory visibly inward toward the origin.
+Because Explicit Euler's exponential energy growth compresses the vertical axis in Figure~\ref{fig:sho_all}, isolating each scheme on its own vertical scale in Figure~\ref{fig:sho_indiv} is essential to see its true dynamics. Explicit Euler follows the predicted geometric growth curve, gaining over $600\%$ of its initial energy by $t = 20$ and violating both energy conservation and the virial balance. Symplectic Euler eliminates this blow-up completely, confining $\Delta E(t)$ to a periodic oscillation of amplitude $\approx 2.5 \times 10^{-2}$ governed by the tilted ellipse $\tilde{H}_{\text{SE}}$. Velocity Verlet preserves the same periodic character while cutting the oscillation amplitude by roughly two orders of magnitude to $\approx 1.2 \times 10^{-3}$, reflecting its untilted $\mathcal{O}(h^2)$ invariant $\tilde{H}_{\text{VV}}$. Classical RK4 looks indistinguishable from the exact trajectory on the combined plot at $h = 0.1$, yet zooming in to the $10^{-6}$ scale in Figure~\ref{fig:sho_indiv} reveals a steady, monotonic downward energy ramp, and the long-horizon animation in Figure~\ref{fig:sho_anim} confirms that this artificial contraction eventually pulls the trajectory visibly inward toward the origin.
 
 \section{System II: Planar Kepler Problem}
 \label{sec:kepler}

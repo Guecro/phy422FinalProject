@@ -2,25 +2,99 @@
 \usepackage{msuSlides}
 \usepackage{multicol}
 \usepackage[draft]{animate}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{decorations.pathmorphing, decorations.markings, patterns, calc}
 
 \graphicspath{{../../output/}}
 
 % Keep display equations compact inside Beamer blocks
 \AtBeginDocument{%
-  \setlength{\abovedisplayskip}{5pt plus 2pt minus 2pt}%
-  \setlength{\belowdisplayskip}{5pt plus 2pt minus 2pt}%
-  \setlength{\abovedisplayshortskip}{3pt plus 1pt minus 1pt}%
-  \setlength{\belowdisplayshortskip}{3pt plus 1pt minus 1pt}%
+  \setlength{\abovedisplayskip}{3pt plus 1pt minus 1pt}%
+  \setlength{\belowdisplayskip}{3pt plus 1pt minus 1pt}%
+  \setlength{\abovedisplayshortskip}{2pt plus 1pt minus 1pt}%
+  \setlength{\belowdisplayshortskip}{2pt plus 1pt minus 1pt}%
 }
 
-% Metadata configuration
+% ------------------------------------------------------------------------------
+% PGFPLOTS HELPER MACROS (defined in preamble for safe Beamer expansion)
+% ------------------------------------------------------------------------------
+% Tangent arrowhead for underdamped SHO spiral (t, phi_deg)
+\newcommand{\dampedarrow}[2]{%
+    \pgfmathsetmacro{\ang}{deg(1.93649*(#1)) + (#2)}%
+    \pgfmathsetmacro{\env}{4.2*exp(-0.5*(#1))}%
+    \pgfmathsetmacro{\qx}{\env*cos(\ang)}%
+    \pgfmathsetmacro{\py}{\env*(-0.5*cos(\ang) - 1.93649*sin(\ang))}%
+    \pgfmathsetmacro{\uq}{\py}%
+    \pgfmathsetmacro{\vp}{-4*\qx - \py}%
+    \pgfmathsetmacro{\spd}{sqrt(\uq*\uq + \vp*\vp)}%
+    \pgfmathsetmacro{\cval}{min(1000, max(0, \spd/16*1000))}%
+    \pgfmathsetmacro{\nrm}{sqrt(\uq*\uq + 0.25*\vp*\vp)}%
+    \pgfmathsetmacro{\qxend}{\qx + 0.06*\uq/\nrm}%
+    \pgfmathsetmacro{\pyend}{\py + 0.06*\vp/\nrm}%
+    \edef\drawarrowcmd{%
+        \noexpand\draw[
+            /utils/exec={\noexpand\pgfplotscolormapdefinemappedcolor{\cval}},
+            color=mapped color,
+            -{Stealth[length=3.6pt, width=2.7pt]},
+            line width=0.7pt
+        ] (axis cs:\qx,\py) -- (axis cs:\qxend,\pyend);%
+    }\drawarrowcmd
+}
+
+% Tangent arrowhead for reduced Kepler radial phase space (e, nu_deg)
+\newcommand{\keplerarrow}[2]{%
+    \pgfmathsetmacro{\ec}{#1}%
+    \pgfmathsetmacro{\nuang}{#2}%
+    \pgfmathsetmacro{\den}{1 + \ec*cos(\nuang)}%
+    \pgfmathsetmacro{\rr}{1/\den}%
+    \pgfmathsetmacro{\pr}{\ec*sin(\nuang)}%
+    \pgfmathsetmacro{\ur}{\pr}%
+    \pgfmathsetmacro{\vp}{\ec*cos(\nuang)*\den*\den}%
+    \pgfmathsetmacro{\spd}{sqrt(\ur*\ur + \vp*\vp)}%
+    \pgfmathsetmacro{\cval}{min(1000, max(0, \spd/3.5*1000))}%
+    \pgfmathsetmacro{\rrend}{\rr + 0.05*\ur/\spd}%
+    \pgfmathsetmacro{\prend}{\pr + 0.05*\vp/\spd}%
+    \edef\drawkarrow{%
+        \noexpand\draw[
+            /utils/exec={\noexpand\pgfplotscolormapdefinemappedcolor{\cval}},
+            color=mapped color,
+            -{Stealth[length=3.6pt, width=2.7pt]},
+            line width=0.7pt
+        ] (axis cs:\rr,\pr) -- (axis cs:\rrend,\prend);%
+    }\drawkarrow
+}
+
+% Tangent arrowhead for nonlinear pendulum phase space (phi_deg, p)
+\newcommand{\pendarrow}[2]{%
+    \pgfmathsetmacro{\phdeg}{#1}%
+    \pgfmathsetmacro{\pval}{#2}%
+    \pgfmathsetmacro{\phrad}{\phdeg*pi/180}%
+    \pgfmathsetmacro{\uph}{\pval}%
+    \pgfmathsetmacro{\vp}{-sin(\phdeg)}%
+    \pgfmathsetmacro{\spd}{sqrt(\uph*\uph + \vp*\vp)}%
+    \pgfmathsetmacro{\cval}{min(1000, max(0, \spd/3.2*1000))}%
+    \pgfmathsetmacro{\phend}{\phrad + 0.08*\uph/\spd}%
+    \pgfmathsetmacro{\pend}{\pval + 0.08*\vp/\spd}%
+    \edef\drawparrow{%
+        \noexpand\draw[
+            /utils/exec={\noexpand\pgfplotscolormapdefinemappedcolor{\cval}},
+            color=mapped color,
+            -{Stealth[length=3.4pt, width=2.5pt]},
+            line width=0.65pt
+        ] (axis cs:\phrad,\pval) -- (axis cs:\phend,\pend);%
+    }\drawparrow
+}
+
+% ------------------------------------------------------------------------------
+% METADATA CONFIGURATION
+% ------------------------------------------------------------------------------
 \presentationtitle{Computational Methods in Classical Mechanics:}
 \presentationsubtitle{Evaluating Symplectic and Non-Symplectic Integrators in Hamiltonian Systems}
 \department{Department of Physics and Astronomy, Michigan State University \\
-Stopped and ReAccelerated Beams Department, FRIB}
-\authorname{Guilherme Roda}
-% \advisor{Prof. Jane Doe}
-% \coadvisor{Prof. John Smith}
+Facility for Rare Isotope Beams, Michigan State University}
+\authorname{Guilherme Eckert Roda}
+\advisor{Prof. S. Lund}
 \location{East Lansing, MI}
 \presentationdate{December 2026}
 
@@ -30,15 +104,21 @@ Stopped and ReAccelerated Beams Department, FRIB}
 \begin{frame}[plain, noframenumbering]
     \vfill
     \begin{center}
-        \begin{minipage}{0.82\textwidth}
+        \begin{minipage}{0.84\textwidth}
             \begin{alertblock}{Viewing Recommendation}
-                \vspace{0.4em}
+                \vspace{0.3em}
                 This presentation contains interactive embedded animations created with the \LaTeX{} \texttt{animate} package.
-                \vspace{0.5em}
+                \vspace{0.4em}
 
                 To view the animations properly, please open this PDF in \textbf{Adobe Acrobat Reader}. Browser-based PDF viewers and standard preview apps may display static frames only.
-                \vspace{0.4em}
+                \vspace{0.3em}
             \end{alertblock}
+            \vspace{0.6em}
+            \begin{block}{Scope \& Companion Materials}
+                \vspace{0.3em}
+                This deck summarizes and highlights the main results of the study detailed in the accompanying written report. For full analytical derivations, extended diagnostics, and discussion, please refer to the report. If you would like access to the GitHub repository containing all simulation and animation scripts, please feel free to reach out.
+                \vspace{0.3em}
+            \end{block}
         \end{minipage}
     \end{center}
     \vfill
@@ -63,84 +143,137 @@ Stopped and ReAccelerated Beams Department, FRIB}
 
 \subsection{Hamiltonian Formalism}
 \begin{frame}{From Lagrangian Mechanics to Phase Space}
-    \small
+    \scriptsize
     \begin{columns}[T]
         \begin{column}{0.48\textwidth}
             \begin{block}{Legendre Transformation}
-                Naive substitution from $(q, \dot{q})$ to $(q, p)$ is non-invertible. The Legendre transform defines the Hamiltonian on $2n$-dimensional phase space:
+                Naive substitution from $(q, \dot{q})$ to $(q, p)$ is non-invertible (a slope alone does not fix its intercept). The Legendre transform defines $H$ on $2n$-dimensional phase space~\cite{goldstein2002, lemos2018, msu_ws13}:
                 \[
-                    p_i = \frac{\partial L}{\partial \dot{q}_i}, \qquad H(q,p,t) = \sum_{k=1}^{n} p_k \dot{q}_k - \overline{L}(q,p,t).
+                    p_i = \frac{\partial L}{\partial \dot{q}_i}, \qquad
+                    H(q,p,t) = \sum_{k=1}^{n} p_k \dot{q}_k - \overline{L}(q,p,t).
                 \]
             \end{block}
-            \vspace{0.3em}
-            \footnotesize
-            Unlike the Jacobi integral on configuration space, $H(q,p,t)$ treats $q_i$ and $p_i$ as independent canonical variables~\cite{goldstein2002, lemos2018, msu_ws13}.
+            \vspace{-0.2em}
+            \begin{block}{Four-Stage Workflow Used Throughout}
+                \begin{enumerate}\setlength{\itemsep}{0.5pt}\setlength{\parskip}{0pt}
+                    \item Choose generalized coordinates $q_i$ and write $L(q,\dot{q},t)$.
+                    \item Compute $p_i = \partial L / \partial \dot{q}_i$ and invert for $\dot{q}_i(q,p,t)$.
+                    \item Apply the Legendre transform to obtain $H(q,p,t)$.
+                    \item Write and solve Hamilton's canonical equations.
+                \end{enumerate}
+            \end{block}
         \end{column}
         \begin{column}{0.48\textwidth}
             \begin{block}{Hamilton's Canonical Equations}
-                Matching $dH$ with the Euler-Lagrange equations yields $2n$ first-order ODEs:
+                Differentiating $H$ and applying the Euler--Lagrange equation $\partial L/\partial q_i = \dot{p}_i$ cancels all $d\dot{q}_i$ terms, leaving $2n$ first-order ODEs:
                 \[
                     \dot{q}_i = \frac{\partial H}{\partial p_i}, \qquad \dot{p}_i = -\frac{\partial H}{\partial q_i}.
                 \]
             \end{block}
+            \vspace{-0.2em}
             \begin{block}{Energy Conservation}
                 \[
                     \frac{dH}{dt} = \frac{\partial H}{\partial t} = -\frac{\partial L}{\partial t}.
                 \]
-                For autonomous systems ($\partial H / \partial t = 0$), total mechanical energy $H$ is strictly conserved.
+                Whenever $L$ and $H$ have no explicit time dependence, $H = E$ is strictly conserved along every trajectory. Unlike the Jacobi integral on configuration space, $H(q,p,t)$ treats $q_i$ and $p_i$ symmetrically on phase space~\cite{msu_ws13}.
             \end{block}
         \end{column}
     \end{columns}
 \end{frame}
 
-\subsection{Symplectic Geometry and the Virial Theorem}
-\begin{frame}{Liouville's Theorem, Symplecticity, and Bounded Motion}
-    \small
+\subsection{Canonical Transformations, Poisson Brackets, and Liouville's Theorem}
+\begin{frame}{Symplectic Invariance, Liouville's Theorem, and Virial Balance}
+    \footnotesize
     \begin{columns}[T]
         \begin{column}{0.48\textwidth}
-            \begin{block}{Symplectic Phase-Space Flow}
-                Writing $z = (q, p)$ and $J = \begin{pmatrix} 0 & I_n \\ -I_n & 0 \end{pmatrix}$, the flow Jacobian $M = \frac{\partial \Phi_t}{\partial z_0}$ satisfies
+            \begin{block}{Poisson Brackets \& Canonical Maps}
+                With $\vec{\xi} = (q, p)^\top$ and $J = \begin{pmatrix} 0 & I_n \\ -I_n & 0 \end{pmatrix}$, Hamilton's equations read $\dot{\vec{\xi}} = J \frac{\partial H}{\partial \vec{\xi}} = \{\vec{\xi}, H\}$, where
+                \begin{gather*}
+                    \{f, g\}_{\vec{\xi}} = \left(\frac{\partial f}{\partial \vec{\xi}}\right)^\top J \frac{\partial g}{\partial \vec{\xi}}, \\
+                    \frac{df}{dt} = \{f, H\} + \frac{\partial f}{\partial t}.
+                \end{gather*}
+                A coordinate map $\vec{\xi} \mapsto \vec{\eta}$ with Jacobian $M_{ij} = \partial\eta_i/\partial\xi_j$ preserves Hamilton's form iff it is \textbf{symplectic}~\cite{msu_ws14}:
                 \[
-                    M^\top J M = J \implies \det M = 1.
+                    M J M^\top = J \implies |\det M| = 1.
                 \]
-                By \textbf{Liouville's Theorem}, phase-space volume is strictly invariant under Hamiltonian flow~\cite{goldstein2002, msu_ws13}.
             \end{block}
         \end{column}
         \begin{column}{0.48\textwidth}
-            \begin{block}{Virial Theorem}
-                For bounded phase-space trajectories, setting $G(t) = \sum_i p_i q_i$ with $\langle \dot{G} \rangle = 0$ yields
+            \begin{block}{Liouville's Theorem}
+                Time evolution is a continuous succession of infinitesimal canonical maps ($d\vec{\xi} = \{\vec{\xi}, H\}\,dt$). Thus phase-space volume is strictly invariant, and phase-space density $\rho(q,p,t)$ obeys
                 \[
-                    \left\langle \sum_i q_i \frac{\partial H}{\partial q_i} \right\rangle = \left\langle \sum_i p_i \frac{\partial H}{\partial p_i} \right\rangle.
+                    \frac{d\rho}{dt} = \{\rho, H\} + \frac{\partial\rho}{\partial t} = 0.
                 \]
-                For $V(r) = A r^n$: $2\langle T \rangle = n\langle V \rangle$, giving $\langle T \rangle = \langle V \rangle$ (SHO) and $E = -\langle T \rangle = \frac{1}{2}\langle V \rangle$ (Kepler) \cite{msu_ws13}.
+            \end{block}
+            \begin{block}{Virial Theorem (Bounded Flows)}
+                For bounded motion, $G(t) = \sum_i p_i q_i$ has $\langle\dot{G}\rangle = 0$, implying $\langle \sum_i q_i \frac{\partial H}{\partial q_i}\rangle = \langle \sum_i p_i \frac{\partial H}{\partial p_i}\rangle$. For $V(r) = Ar^n$: $2\langle T\rangle = n\langle V\rangle$ ($\langle T\rangle = \langle V\rangle$ for SHO; $E = -\langle T\rangle = \frac{1}{2}\langle V\rangle$ for Kepler)~\cite{msu_ws13}.
             \end{block}
         \end{column}
     \end{columns}
 \end{frame}
 
 \subsection{Why Standard Solvers Fail}
-\begin{frame}{Secular Drift vs. Shadow Hamiltonians}
-    \small
-    \begin{alertblock}{Failure of Standard ODE Solvers}
-        Discretizing time with generic solvers (Explicit Euler, RK4) breaks $M^\top J M = J$. Local truncation errors accumulate unidirectionally, causing secular energy drift, artificial damping, or exponential blow-up.
-    \end{alertblock}
-    \vspace{0.3em}
-    \begin{block}{Operator Splitting and Shadow Hamiltonians}
-        For separable $H(q,p) = T(p) + V(q)$, composing exact drift steps $e^{h\mathcal{L}_T}$ and kick steps $e^{h\mathcal{L}_V}$ forms a canonical map ($\det M = 1$). By Baker-Campbell-Hausdorff, a $p$-th order symplectic scheme follows a nearby \textbf{shadow Hamiltonian} exactly:
-        \[
-            \tilde{H}(q, p; h) = H(q, p) + h^p H_p(q, p) + \mathcal{O}(h^{p+1}),
-        \]
-        keeping physical energy error bounded within $\mathcal{O}(h^p)$ over arbitrarily long times \cite{berz2014}.
+\begin{frame}{Geometric Contrast: Symplectic Flow vs. Non-Symplectic Drift}
+    \centering
+    \begin{tikzpicture}[scale=0.64, >=Stealth]
+        % --- Left Panel: Symplectic Flow ---
+        \begin{scope}[shift={(0,0)}]
+            \node[align=center, font=\scriptsize] at (2.5, 4.15)
+                {\textbf{Symplectic Flow}\\{\tiny $MJM^\top = J,\ \det M = 1$}};
+            \draw[->, thick] (0, 0) -- (5.0, 0) node[right, font=\scriptsize] {$q$};
+            \draw[->, thick] (0, 0) -- (0, 3.45) node[above, font=\scriptsize] {$p$};
+            \draw[dashed, gray!80!black, thick] (0.55, 2.95) to[out=-12, in=108] (4.30, 0.55);
+            \node[font=\tiny, gray!65!black] at (3.95, 2.75) {$H(q,p) = E$};
+            \filldraw[fill=blue!16, draw=blue!65!black, thick] (1.25, 2.52) circle (0.42);
+            \node[font=\tiny, blue!60!black] at (1.25, 2.52) {$\mathcal{R}_0$};
+            \begin{scope}[shift={(3.55, 1.28)}, rotate=-46]
+                \filldraw[fill=blue!16, draw=blue!65!black, thick] (0, 0) ellipse (0.78 and 0.226);
+            \end{scope}
+            \node[font=\tiny, blue!60!black] at (3.55, 1.28) {$\mathcal{R}_t$};
+            \draw[->, thick, blue!70!black] (1.80, 2.45) to[bend left=22]
+                node[midway, above right, font=\tiny] {$\Phi_t$} (3.15, 1.85);
+            \node[font=\tiny, align=center] at (2.5, -0.70)
+                {Shape shears, but area is preserved: $V(\mathcal{R}_t) = V(\mathcal{R}_0)$};
+        \end{scope}
+
+        % --- Right Panel: Non-Symplectic Drift ---
+        \begin{scope}[shift={(9.6, 1.70)}]
+            \node[align=center, font=\scriptsize] at (1, 2.45)
+                {\textbf{Non-Symplectic Solvers}\\{\tiny $\det M \neq 1$}};
+            \draw[->, thick] (-1.85, 0) -- (1.95, 0) node[right, font=\scriptsize] {$q$};
+            \draw[->, thick] (0, -1.65) -- (0, 1.75) node[above, font=\scriptsize] {$p$};
+            \draw[dashed, black, thick] (0, 0) circle (0.95);
+            \draw[red!75!black, thick, ->, domain=0:330, samples=120, smooth]
+                plot ({(0.95 + 0.00145*\x)*cos(-\x)}, {(0.95 + 0.00145*\x)*sin(-\x)});
+            \draw[orange!85!black, thick, ->, domain=0:330, samples=120, smooth]
+                plot ({(0.95 - 0.00115*\x)*cos(-\x)}, {(0.95 - 0.00115*\x)*sin(-\x)});
+            \filldraw[black] (0.95, 0) circle (1.8pt);
+            \draw[thin, gray!70!black] (1.03, -0.05) -- (1.42, -0.35);
+            \node[font=\tiny, anchor=north west, inner sep=1pt] at (1.38, -0.33) {$(q_0, p_0)$};
+            \draw[dashed, black, thick] (-1.95, -2.18) -- (-1.50, -2.18);
+            \node[font=\tiny, anchor=west] at (-1.45, -2.18) {Exact};
+            \draw[red!75!black, thick, ->] (-0.35, -2.18) -- (0.10, -2.18);
+            \node[font=\tiny, anchor=west] at (0.15, -2.18) {Euler ($\det M > 1$)};
+            \draw[orange!85!black, thick, ->] (-1.15, -2.62) -- (-0.70, -2.62);
+            \node[font=\tiny, anchor=west] at (-0.65, -2.62) {RK4 ($\det M < 1$)};
+        \end{scope}
+    \end{tikzpicture}
+    \vspace{0.1em}
+    \begin{block}{\footnotesize Operator Splitting \& Shadow Hamiltonians}
+        \scriptsize
+        Standard ODE solvers violate $MJM^\top = J$, causing cumulative energy blow-up ($\det M > 1$) or artificial damping ($\det M < 1$). For separable $H(q,p) = T(p) + V(q)$, composing exact drift ($e^{h\mathcal{L}_T}$) and kick ($e^{h\mathcal{L}_V}$) steps forms an exact canonical map. By Baker--Campbell--Hausdorff, a $p$-th order symplectic scheme follows a nearby \textbf{shadow Hamiltonian} $\tilde{H}(q,p;h) = H(q,p) + h^p H_p(q,p) + \mathcal{O}(h^{p+1})$ exactly, bounding energy error within $\mathcal{O}(h^p)$ indefinitely~\cite{berz2014}.
     \end{block}
 \end{frame}
 
 % ==============================================================================
-\section[Integrators]{Mathematical Breakdown of Integrators}
+\section[Integrators]{Numerical Schemes and Pipeline}
 % ==============================================================================
 
 \subsection{Non-Symplectic vs. Symplectic Formulations}
 \begin{frame}{Four Explicit Numerical Schemes}
     \footnotesize
+    Evaluated on separable Hamiltonians $H(q,p) = \frac{p^2}{2m} + V(q)$ with acceleration $a(q) = -\frac{1}{m}V'(q)$ and uniform step $h$:
+    \vspace{0.15em}
     \begin{columns}[T]
         \begin{column}{0.48\textwidth}
             \begin{alertblock}{Non-Symplectic Benchmarks}
@@ -152,32 +285,61 @@ Stopped and ReAccelerated Beams Department, FRIB}
                 \[
                     y_{n+1} = y_n + \frac{1}{6}(k_1 + 2k_2 + 2k_3 + k_4),
                 \]
-                with $k_1 = h f(y_n)$, $k_2 = h f(y_n + \frac{1}{2}k_1)$, $k_3 = h f(y_n + \frac{1}{2}k_2)$, $k_4 = h f(y_n + k_3)$ \cite{newman2012}.
+                where $k_1 = h f(y_n)$, $k_2 = h f(y_n + \frac{1}{2}k_1)$, $k_3 = h f(y_n + \frac{1}{2}k_2)$, $k_4 = h f(y_n + k_3)$~\cite{newman2012}. High local accuracy, but phase-space map contracts slightly each step.
             \end{alertblock}
         \end{column}
         \begin{column}{0.48\textwidth}
             \begin{block}{Symplectic Schemes ($\det M = 1$)}
-                \textbf{3. Symplectic Euler} ($\mathcal{O}(h)$, $e^{h\mathcal{L}_T}e^{h\mathcal{L}_V}$):
+                \textbf{3. Symplectic Euler} ($\mathcal{O}(h)$, $\Psi_h^{\text{SE}} = e^{h\mathcal{L}_T}e^{h\mathcal{L}_V}$):
                 \[
                     p_{n+1} = p_n - h V'(q_n), \quad q_{n+1} = q_n + h\frac{p_{n+1}}{m}.
                 \]
-                \textbf{4. Velocity Verlet} ($\mathcal{O}(h^2)$, $e^{\frac{h}{2}\mathcal{L}_V}e^{h\mathcal{L}_T}e^{\frac{h}{2}\mathcal{L}_V}$):
+                \textbf{4. Velocity Verlet} ($\mathcal{O}(h^2)$, $\Psi_h^{\text{VV}} = e^{\frac{h}{2}\mathcal{L}_V}e^{h\mathcal{L}_T}e^{\frac{h}{2}\mathcal{L}_V}$):
                 \begin{align*}
                     q_{n+1} &= q_n + h v_n + \tfrac{1}{2}h^2 a(q_n), \\
                     v_{n+1} &= v_n + \tfrac{1}{2}h \bigl(a(q_n) + a(q_{n+1})\bigr).
                 \end{align*}
-                Time-reversible; 1 new force eval/step \cite{newman2012}.
+                Time-reversibility cancels odd powers of $h$ in $\tilde{H}$; only 1 new force eval/step after initialization~\cite{newman2012}.
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\subsection{Verification of the Symplectic Condition}
+\begin{frame}{Direct Verification of $M J M^\top = J$}
+    \footnotesize
+    For a 1D separable Hamiltonian, any $2\times 2$ step Jacobian satisfies $MJM^\top = (\det M)\,J$, so the discrete step $(q_n, p_n) \mapsto (q_{n+1}, p_{n+1})$ is canonical if and only if $\det M = 1$:
+    \vspace{0.15em}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \begin{alertblock}{Explicit Euler: Violates Symplecticity}
+                \begin{gather*}
+                    M_{\mathrm{EE}} = \frac{\partial(q_{n+1}, p_{n+1})}{\partial(q_n, p_n)} = \begin{pmatrix} 1 & h/m \\ -h V''(q_n) & 1 \end{pmatrix}, \\
+                    \det M_{\mathrm{EE}} = 1 + \frac{h^2}{m}V''(q_n).
+                \end{gather*}
+                Near any stable equilibrium ($V''(q_n) > 0$, e.g.\ $V'' = k$ for SHO $\implies \det M_{\mathrm{EE}} = 1 + h^2\omega^2 > 1$), phase-space area expands geometrically at every step.
+            \end{alertblock}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \begin{block}{Symplectic Euler \& Higher-Order Splittings}
+                Using $p_{n+1}$ inside $q_{n+1} = q_n + \frac{h}{m}p_n - \frac{h^2}{m}V'(q_n)$ gives
+                \begin{gather*}
+                    M_{\mathrm{SE}} = \begin{pmatrix} 1 - \frac{h^2}{m}V''(q_n) & h/m \\ -h V''(q_n) & 1 \end{pmatrix}, \\
+                    \det M_{\mathrm{SE}} = 1.
+                \end{gather*}
+                Every kick $(q, p - c_i h V'(q))$ and drift $(q + d_i \frac{h}{m}p, p)$ is a unit-determinant shear. Because symplectic matrices form a group,$(M_2 M_1)J(M_2 M_1)^\top = J$,Velocity Verlet and 4th-order Yoshida/Forest--Ruth methods inherit exact symplecticity automatically.
             \end{block}
         \end{column}
     \end{columns}
 \end{frame}
 
 \subsection{Properties and Implementation}
-\begin{frame}{Theoretical Summary of Investigated Integrators}
+\begin{frame}{Theoretical Summary and Computational Pipeline}
     \centering
     \footnotesize
     \setlength{\tabcolsep}{4pt}
-    \begin{tabular}{@{}lccccc>{\raggedright\arraybackslash}p{3.2cm}@{}}
+    \resizebox{\linewidth}{!}{%
+    \begin{tabular}{@{}lccccc>{\raggedright\arraybackslash}p{3.4cm}@{}}
     \toprule
     \textbf{Method} & \textbf{Global} & \textbf{Local} & \textbf{Evals/Step} & \textbf{Symplectic} & \textbf{Time-Rev.} & \textbf{Long-Term Energy} \\
     \midrule
@@ -186,10 +348,11 @@ Stopped and ReAccelerated Beams Department, FRIB}
     Velocity Verlet  & $\mathcal{O}(h^2)$ & $\mathcal{O}(h^3)$ & 1 & Yes & Yes & $\mathcal{O}(h^2)$ bounded oscillation \\
     Classical RK4    & $\mathcal{O}(h^4)$ & $\mathcal{O}(h^5)$ & 4 & No  & No  & Secular decay \\
     \bottomrule
-    \end{tabular}
+    \end{tabular}%
+    }
     \vspace{0.5em}
     \begin{block}{Computational Diagnostic Pipeline}
-        Modular Python scripts (\texttt{SHO.py}, \texttt{kepler.py}, \texttt{pendulum.py}) using NumPy, SciPy, and Matplotlib compare trajectories, phase-space portraits, energy and geometric invariants, synchronized animations, and log-log global convergence $\mathcal{E}(h) = \max_n \|y_n^{\text{num}} - y(t_n)^{\text{exact}}\|$.
+        Modular Python scripts (\texttt{SHO.py}, \texttt{kepler.py}, \texttt{pendulum.py}, \texttt{individuals.py}, \texttt{animate\_individuals.py}) using NumPy, SciPy, and Matplotlib compare trajectories against analytical solutions, track energy and geometric invariants, generate synchronized 200-frame animations, isolate each solver on independent vertical scales, and run log-log convergence tests via $\mathcal{E}(h) = \max_{0 \le n < N} \|y_n^{\text{num}} - y(t_n)^{\text{exact}}\|$.
     \end{block}
 \end{frame}
 
@@ -214,7 +377,7 @@ for i in range(1, num_steps):
             \end{block}
         \end{column}
         \begin{column}{0.48\textwidth}
-            \begin{block}{Velocity Verlet (1 Force Eval/Step)}
+            \begin{block}{Velocity Verlet (1 New Force Eval/Step)}
 \begin{lstlisting}[language=Python, basicstyle=\ttfamily\scriptsize]
 a_curr = accel(q[0])
 for i in range(1, num_steps):
@@ -226,274 +389,640 @@ for i in range(1, num_steps):
     a_curr = a_next
 \end{lstlisting}
             \end{block}
+            \vspace{0.2em}
+            \scriptsize
+            Swapping two lines converts Explicit Euler into an area-preserving canonical map; reusing \texttt{a\_next} gives $\mathcal{O}(h^2)$ time-reversible accuracy at identical cost.
         \end{column}
     \end{columns}
 \end{frame}
 
 % ==============================================================================
-\section[SHO]{System 1: Simple Harmonic Oscillator}
+\section[SHO]{System I: Simple Harmonic Oscillator}
 % ==============================================================================
 
-\subsection{Analytical Formulation and Discrete Invariants}
-\begin{frame}{Simple Harmonic Oscillator: Exact Discrete Analysis}
+\subsection{Hamiltonian Formulation and Phase-Space Flow}
+\begin{frame}{SHO: Lagrangian-to-Hamiltonian Derivation}
     \footnotesize
-    From $H = \frac{p^2}{2m} + \frac{1}{2}m\omega^2 q^2$, phase-space orbits are closed ellipses with $\langle T \rangle = \langle V \rangle = E/2$. Setting $m = 1$, linearity reduces each scheme to a constant $2\times 2$ matrix $z_{n+1} = M z_n$:
-    \vspace{0.2em}
+    \begin{columns}[T]
+        \begin{column}{0.52\textwidth}
+            \begin{block}{Four-Stage Construction}
+                From $L(q,\dot{q}) = \frac{1}{2}m\dot{q}^2 - \frac{1}{2}m\omega^2 q^2$, the canonical momentum is $p = m\dot{q} \implies \dot{q} = p/m$, yielding
+                \[
+                    H(q, p) = \frac{p^2}{2m} + \frac{1}{2}m\omega^2 q^2, \qquad
+                    \dot{q} = \frac{p}{m}, \quad \dot{p} = -m\omega^2 q.
+                \]
+                Exact solution from $(q_0, p_0)$:
+                \begin{align*}
+                    q(t) &= q_0\cos(\omega t) + \frac{p_0}{m\omega}\sin(\omega t), \\
+                    p(t) &= -m\omega q_0\sin(\omega t) + p_0\cos(\omega t).
+                \end{align*}
+                Constant-energy contours $\frac{p^2}{2mE} + \frac{q^2}{2E/(m\omega^2)} = 1$ form nested ellipses around $(0,0)$ with Virial balance $\langle T\rangle = \langle V\rangle = E/2$~\cite{msu_ws13}.
+            \end{block}
+        \end{column}
+        \begin{column}{0.45\textwidth}
+            \centering
+            \vspace{1.2em}
+            \begin{tikzpicture}[scale=0.66, >=Stealth]
+                \fill[pattern=north east lines, pattern color=gray!60] (-0.35, 0) rectangle (0, 2.1);
+                \draw[thick] (0, 0) -- (0, 2.1);
+                \draw[thick] (0, 0) -- (7.0, 0);
+                \fill[pattern=north east lines, pattern color=gray!45] (0, -0.22) rectangle (7.0, 0);
+                \draw[dashed, gray!80!black] (2.8, -0.1) -- (2.8, 2.05);
+                \node[below, font=\scriptsize] at (2.8, -0.25) {$q = 0$};
+                \draw[thick, decorate, decoration={coil, aspect=0.45, segment length=3.0mm, amplitude=2.8mm, pre length=2.5mm, post length=2.5mm}]
+                    (0, 0.90) -- (4.2, 0.90);
+                \node[above, font=\scriptsize] at (1.55, 1.30) {$k = m\omega^2$};
+                \filldraw[fill=blue!12, draw=blue!55!black, thick, rounded corners=1.5pt] (4.2, 0.30) rectangle (5.4, 1.50);
+                \node[font=\footnotesize] at (4.8, 0.90) {$m$};
+                \draw[<->, thick] (2.8, 1.80) -- (4.8, 1.80) node[midway, above, font=\scriptsize] {$q(t)$};
+                \draw[dashed, gray!70] (4.8, 1.50) -- (4.8, 1.90);
+                \draw[->, thick, blue!70!black] (5.4, 0.90) -- (6.45, 0.90) node[above, font=\scriptsize] {$p = m\dot{q}$};
+                \draw[->, thick, red!70!black] (4.2, 0.22) -- (3.15, 0.22);
+                \node[below, font=\scriptsize, red!70!black] at (4.85, -0.25) {$F = -m\omega^2 q$};
+                \draw[thin, red!55!black] (3.65, 0.16) -- (3.95, -0.26);
+            \end{tikzpicture}
+            \vspace{0.6em}
+
+            \scriptsize
+            1D Simple Harmonic Oscillator of mass $m$ and spring constant $k = m\omega^2$ parameterized by displacement $q(t)$ from equilibrium.
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{SHO: Undamped Hamiltonian Flow vs. Dissipative Contraction}
+    \begin{columns}[T]
+        \begin{column}{0.48\textwidth}
+            \centering
+            \begin{tikzpicture}[
+                sho streamline/.style={
+                    line width=0.7pt,
+                    postaction={decorate},
+                    decoration={
+                        markings,
+                        mark=at position 0.125 with {\arrow{Stealth[length=3.5pt, width=2.6pt]}},
+                        mark=at position 0.375 with {\arrow{Stealth[length=3.5pt, width=2.6pt]}},
+                        mark=at position 0.625 with {\arrow{Stealth[length=3.5pt, width=2.6pt]}},
+                        mark=at position 0.875 with {\arrow{Stealth[length=3.5pt, width=2.6pt]}}
+                    }
+                }
+            ]
+            \begin{axis}[
+                width=0.88\textwidth,
+                axis equal image,
+                xmin=-3.2, xmax=3.2, ymin=-3.2, ymax=3.2,
+                xlabel={$q$}, ylabel={$p$},
+                title={Undamped SHO ($m = \omega = 1$)},
+                title style={font=\scriptsize},
+                label style={font=\scriptsize},
+                tick label style={font=\tiny},
+                colormap/viridis, point meta min=0, point meta max=4.5,
+                colorbar, colorbar style={width=2.5mm, tick label style={font=\tiny}, ylabel={$\|\dot{\mathbf{z}}\|$}, ylabel style={font=\tiny}},
+                axis line style={gray!70}, tick style={gray!70}, clip=true
+            ]
+                \draw[gray!40, thin] (axis cs:-3.2,0) -- (axis cs:3.2,0);
+                \draw[gray!40, thin] (axis cs:0,-3.2) -- (axis cs:0,3.2);
+                \pgfplotsinvokeforeach{0.40, 0.85, 1.30, 1.75, 2.20, 2.65, 3.10, 3.55, 4.00}{
+                    \pgfmathsetmacro{\cval}{min(1000, max(0, #1/4.5*1000))}
+                    \edef\draworbit{%
+                        \noexpand\addplot[
+                            /utils/exec={\noexpand\pgfplotscolormapdefinemappedcolor{\cval}},
+                            color=mapped color, sho streamline, domain=0:360, samples=75, variable=\noexpand\t
+                        ] ({#1*cos(\noexpand\t)}, {-#1*sin(\noexpand\t)});%
+                    }\draworbit
+                }
+                \addplot[only marks, mark=*, mark size=2.2pt, color=red!85!black, mark options={draw=white, line width=0.4pt}] coordinates {(0,0)};
+            \end{axis}
+            \end{tikzpicture}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \centering
+            \begin{tikzpicture}
+            \begin{axis}[
+                width=0.88\textwidth,
+                height=0.75\textwidth,
+                xmin=-3.2, xmax=3.2, ymin=-6.4, ymax=6.4,
+                xlabel={$q$}, ylabel={$p$},
+                title={Underdamped SHO ($\omega_0 = 2,\ \beta = 1$)},
+                title style={font=\scriptsize},
+                label style={font=\scriptsize},
+                tick label style={font=\tiny},
+                colormap/viridis, point meta min=0, point meta max=16,
+                colorbar, colorbar style={width=2.5mm, tick label style={font=\tiny}, ylabel={$\|\dot{\mathbf{z}}\|$}, ylabel style={font=\tiny}},
+                axis line style={gray!70}, tick style={gray!70}, clip=true
+            ]
+                \draw[gray!40, thin] (axis cs:-3.2,0) -- (axis cs:3.2,0);
+                \draw[gray!40, thin] (axis cs:0,-6.4) -- (axis cs:0,6.4);
+                \pgfplotsinvokeforeach{0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330}{
+                    \addplot[
+                        mesh, line width=0.7pt, domain=0:6.5, samples=85, variable=\t,
+                        point meta={4.2*exp(-0.5*\t)*sqrt(10 + 2.5*cos(2*(deg(1.93649*\t) + #1)) - 5.80948*sin(2*(deg(1.93649*\t) + #1)))}
+                    ] (
+                        {4.2*exp(-0.5*\t)*cos(deg(1.93649*\t) + #1)},
+                        {4.2*exp(-0.5*\t)*(-0.5*cos(deg(1.93649*\t) + #1) - 1.93649*sin(deg(1.93649*\t) + #1))}
+                    );
+                    \dampedarrow{0.55}{#1}
+                    \dampedarrow{1.65}{#1}
+                    \dampedarrow{3.00}{#1}
+                }
+                \addplot[black, dashed, line width=0.8pt, domain=0:360, samples=75, variable=\t] ({2.4*cos(\t)}, {-4.8*sin(\t)});
+                \addplot[only marks, mark=*, mark size=2.2pt, color=red!85!black, mark options={draw=white, line width=0.4pt}] coordinates {(0,0)};
+            \end{axis}
+            \end{tikzpicture}
+        \end{column}
+    \end{columns}
+    \vspace{0.1em}
+    \centering
+    \scriptsize
+    Left: Conservative flow forms nested clockwise isoenergetic orbits around the elliptic center $(0,0)$. Right: Physical damping pulls trajectories into an attractive fixed point,the exact qualitative pathology introduced artificially by classical RK4~\cite{msu_ws13}.
+\end{frame}
+
+\subsection{Discrete Analysis, Benchmarks, and Animation}
+\begin{frame}{SHO: Exact Discrete Analysis and Shadow Hamiltonians}
+    \scriptsize
+    Setting $m = 1$, linearity reduces every scheme to a constant $2\times 2$ update matrix $z_{n+1} = M z_n$, enabling exact analytical prediction of long-term behavior:
+    \vspace{0.15em}
     \begin{columns}[T]
         \begin{column}{0.48\textwidth}
             \begin{alertblock}{Non-Symplectic Behavior}
                 \textbf{Explicit Euler:} $\det M_{\text{EE}} = 1 + \omega^2 h^2 > 1$:
                 \[
-                    E_n = (1 + \omega^2 h^2)^n E_0 \approx E_0 e^{\omega^2 h t_n}.
+                    E_n = (1 + \omega^2 h^2)^n E_0 \approx E_0 \exp(\omega^2 h t_n).
                 \]
-                \textbf{Classical RK4:} For $0 < \omega h < 2\sqrt{2}$:
+                Energy grows geometrically, violating both energy conservation and virial balance.
+                \vspace{0.25em}
+
+                \textbf{Classical RK4:} On $z = i\omega h$ ($0 < \omega h < 2\sqrt{2}$):
                 \[
-                    |R(i\omega h)|^2 = 1 - \frac{1}{72}(\omega h)^6 + \mathcal{O}(h^8) < 1.
+                    |R(i\omega h)|^2 = 1 - \frac{(\omega h)^6}{72} + \frac{(\omega h)^8}{576} < 1.
                 \]
-                Mimics an underdamped oscillator spiraling inward.
+                Produces steady phase-space contraction like an underdamped oscillator even with zero physical damping.
             \end{alertblock}
         \end{column}
         \begin{column}{0.48\textwidth}
             \begin{block}{Exact Shadow Hamiltonians ($\omega h < 2$)}
-                \textbf{Symplectic Euler} (tilted ellipse):
+                \textbf{Symplectic Euler} ($\det M_{\text{SE}} = 1$, tilted ellipse):
                 \[
-                    \tilde{H}_{\text{SE}} = \frac{1}{2}p^2 + \frac{1}{2}\omega^2 q^2 - \frac{1}{2}h\omega^2 qp.
+                    \tilde{H}_{\text{SE}}(q,p) = \tfrac{1}{2}p^2 + \tfrac{1}{2}\omega^2 q^2 - \tfrac{1}{2}h\omega^2 qp.
                 \]
-                \textbf{Velocity Verlet} (symmetric ellipse):
+                The $\mathcal{O}(h)$ cross-term tilts the ellipse and yields periodic $\mathcal{O}(h)$ oscillations in physical $H$.
+                \vspace{0.25em}
+
+                \textbf{Velocity Verlet} ($\det M_{\text{VV}} = 1$, symmetric ellipse):
                 \[
-                    \tilde{H}_{\text{VV}} = \frac{1}{2}p^2 + \frac{1}{2}\omega^2\!\left(1 - \frac{\omega^2 h^2}{4}\right)q^2.
+                    \tilde{H}_{\text{VV}}(q,p) = \tfrac{1}{2}p^2 + \tfrac{1}{2}\omega^2\!\left(1 - \frac{\omega^2 h^2}{4}\right)q^2.
                 \]
-                Time-reversibility removes the $\mathcal{O}(h)$ cross-term.
+                Time-reversibility removes the odd-order cross-term, cutting physical energy oscillation to $\mathcal{O}(h^2)$.
             \end{block}
         \end{column}
     \end{columns}
 \end{frame}
 
-\subsection{Trajectories, Animation, and Energy Diagnostics}
 \begin{frame}{SHO: Combined Benchmark ($q_0 = 1$, $p_0 = 0$, $\omega = 1$, $h = 0.1$)}
     \centering
-    \includegraphics[width=0.96\textwidth, height=0.64\textheight, keepaspectratio]{sho_integrators.png}\\[0.2em]
+    \includegraphics[width=0.94\textwidth, height=0.58\textheight, keepaspectratio]{sho_integrators.png}\\[0.2em]
     \footnotesize
-    Explicit Euler spirals outward and gains over $600\%$ of its initial energy by $t = 20$, compressing the vertical energy axis for the other schemes.
+    Over $t \in [0, 20]$ ($N = 200$), Explicit Euler spirals outward rapidly and gains $>600\%$ of its initial energy, compressing the vertical energy axis and hiding the finer differences among Symplectic Euler, Velocity Verlet, and RK4.
 \end{frame}
 
-\begin{frame}{SHO: Synchronized Trajectory and Energy Animation}
+\begin{frame}{SHO: Interactive 2$\times$2 Phase-Space Animation ($h = 0.5$, $t \in [0, 750]$)}
     \centering
-    \animategraphics[loop, controls, height=0.60\textheight]{15}{frames/sho/frame_}{000}{049}\\[0.2em]
+    \animategraphics[loop, controls, height=0.58\textheight]{15}{../../output/frames/sho/frame_}{000}{199}\\[0.2em]
     \footnotesize
-    Interactive animation (open in Adobe Acrobat Reader) showing 1D motion, phase space, and energy drift.
+    200-frame animation with two-stage time sampling (open in Adobe Acrobat Reader): early frames show Explicit Euler spiraling off-screen, while fast-forward playback exposes RK4's gradual inward spiral against Velocity Verlet's closed shadow ellipse.
 \end{frame}
 
-\begin{frame}{SHO: Global Convergence and Individual Energy Drift}
+\begin{frame}{SHO: Global Convergence and Individual Energy Diagnostics}
     \begin{columns}[T]
         \begin{column}{0.48\textwidth}
             \centering
-            \includegraphics[width=\textwidth, height=0.56\textheight, keepaspectratio]{sho_convergence.png}\\[0.2em]
+            \includegraphics[width=\textwidth, height=0.52\textheight, keepaspectratio]{sho_convergence.png}\\[0.2em]
             \scriptsize
-            Empirical log-log slopes confirm $\mathcal{O}(h)$, $\mathcal{O}(h^2)$, and $\mathcal{O}(h^4)$ global scaling.
+            \textbf{Global Convergence ($N \in \{100, \dots, 1600\}$):} Empirical log-log slopes confirm $\mathcal{O}(h)$ (Euler / Symplectic Euler), $\mathcal{O}(h^2)$ (Verlet), and $\mathcal{O}(h^4)$ (RK4).
         \end{column}
         \begin{column}{0.48\textwidth}
             \centering
-            \includegraphics[width=\textwidth, height=0.56\textheight, keepaspectratio]{sho_individual_energy.png}\\[0.2em]
+            \includegraphics[width=\textwidth, height=0.52\textheight, keepaspectratio]{sho_individual_energy.png}\\[0.2em]
             \scriptsize
-            Independent scales expose bounded $\mathcal{O}(h)$ and $\mathcal{O}(h^2)$ oscillations vs. RK4's monotonic $\sim 10^{-8}$ decay.
+            \textbf{Independent Energy Scales:} Symplectic Euler bounds $\Delta E$ at $\approx 2.5\times 10^{-2}$; Verlet cuts this to $\approx 1.2\times 10^{-3}$; zooming to $10^{-6}$ reveals RK4's monotonic downward ramp.
         \end{column}
     \end{columns}
 \end{frame}
 
 % ==============================================================================
-\section[Kepler]{System 2: Planar Kepler Problem}
+\section[Kepler]{System II: Planar Kepler Problem}
 % ==============================================================================
 
-\subsection{Analytical Structure and Geometric Invariants}
-\begin{frame}{Planar Kepler Problem: Hamiltonian and Invariants}
-    \footnotesize
-    In reduced units ($m = 1$, $\mu = GM = 1$), the central-force Hamiltonian and equations of motion are:
-    \[
-        H(x, y, p_x, p_y) = \frac{p_x^2 + p_y^2}{2} - \frac{\mu}{\sqrt{x^2 + y^2}}, \qquad \dot{\mathbf{r}} = \mathbf{p}, \quad \dot{\mathbf{p}} = -\frac{\mu\mathbf{r}}{\|\mathbf{r}\|^3}.
-    \]
+\subsection{Hamiltonian Formulation and Polar Reduction}
+\begin{frame}{Planar Kepler Problem: Cartesian and Polar Hamiltonians}
+    \scriptsize
     \begin{columns}[T]
-        \begin{column}{0.47\textwidth}
-            \begin{block}{Benchmark Setup ($a = 1.0$, $e = 0.6$)}
-                Initialized at perihelion ($r_{\min} = 0.4$) where speed and force peak sharply:
+        \begin{column}{0.53\textwidth}
+            \begin{block}{Cartesian Formulation (Numerical Integration)}
+                From $L = \frac{1}{2}m(\dot{x}^2 + \dot{y}^2) + \frac{GMm}{\sqrt{x^2+y^2}}$ with $p_x = m\dot{x}$, $p_y = m\dot{y}$:
+                \begin{gather*}
+                    H = \frac{p_x^2 + p_y^2}{2m} - \frac{GMm}{\sqrt{x^2 + y^2}}, \\
+                    \dot{\mathbf{r}} = \frac{\mathbf{p}}{m}, \qquad \dot{\mathbf{p}} = -\frac{GMm\,\mathbf{r}}{\|\mathbf{r}\|^3}.
+                \end{gather*}
+            \end{block}
+            \vspace{-0.2em}
+            \begin{block}{Polar Reduction \& Cyclic Symmetry}
+                In $(r, \theta)$ with $p_r = m\dot{r}$ and $p_\theta = mr^2\dot{\theta}$:
                 \[
-                    \mathbf{r}_0 = (a(1-e),\, 0), \quad \mathbf{p}_0 = \left(0,\, \sqrt{\frac{\mu}{a}\frac{1+e}{1-e}}\right).
+                    H(r, \theta, p_r, p_\theta) = \frac{p_r^2}{2m} + \frac{p_\theta^2}{2mr^2} - \frac{GMm}{r}.
                 \]
-                Exact reference $\mathbf{r}_{\text{exact}}(t)$ solved via Newton-Raphson on Kepler's equation ($10^{-14}$ tol.).
+                Since $\theta$ is cyclic ($\partial H/\partial\theta = 0$), $L_z \equiv p_\theta = x p_y - y p_x$ is strictly conserved, reducing radial motion to an autonomous 1D flow~\cite{msu_ws13}.
             \end{block}
         \end{column}
-        \begin{column}{0.50\textwidth}
-            \begin{block}{Exact Geometric Invariants}
-                \begin{itemize}
-                    \item \textbf{Energy \& Virial:} $E_0 = -\frac{\mu}{2a} = -\langle T \rangle = \frac{1}{2}\langle V \rangle$.
-                    \item \textbf{Angular Momentum:} $L_z = x p_y - y p_x$ (conserved to $\sim 10^{-15}$ by symplectic schemes).
-                    \item \textbf{Laplace-Runge-Lenz Vector:} $\mathbf{A} = \mathbf{p} \times \mathbf{L} - \mu\mathbf{r}/\|\mathbf{r}\|$; drift in $\varpi = \operatorname{atan2}(A_y, A_x)$ measures artificial perihelion precession.
+        \begin{column}{0.44\textwidth}
+            \centering
+            \vspace{0.4em}
+            \begin{tikzpicture}[scale=0.62, >=Stealth]
+                \draw[->, thick, gray!70] (-4.7, 0) -- (2.1, 0) node[right, font=\scriptsize, black] {$x$};
+                \draw[->, thick, gray!70] (0, -2.45) -- (0, 2.55) node[above, font=\scriptsize, black] {$y$};
+                \draw[blue!65!black, thick, dashed] (-1.6, 0) ellipse (2.6 and 2.05);
+                \filldraw[fill=orange!75!yellow, draw=orange!60!black, thick] (0, 0) circle (4.5pt);
+                \node[below left, font=\scriptsize] at (-0.08, -0.08) {$M$};
+                \coordinate (Mpos) at (0, 0);
+                \coordinate (mpos) at (0.53, 1.18);
+                \draw[->, thick, black] (Mpos) -- (mpos) node[midway, left=2pt, font=\scriptsize] {$\mathbf{r}$};
+                \draw[thick, gray!80!black] (0.48, 0) arc (0:65.8:0.48);
+                \node[font=\tiny] at (0.52, 0.30) {$\theta$};
+                \draw[->, thick, blue!75!black] (mpos) -- ++(-0.82, 0.92) node[above left, font=\scriptsize] {$\mathbf{p} = m\dot{\mathbf{r}}$};
+                \draw[->, thick, red!75!black] (mpos) -- ++(-0.34, -0.76) node[midway, right=2pt, font=\tiny] {$\mathbf{F}$};
+                \filldraw[fill=blue!20, draw=blue!70!black, thick] (mpos) circle (3pt);
+                \node[above right, font=\scriptsize] at (0.58, 1.20) {$m$};
+                \filldraw[black] (1.0, 0) circle (1.5pt);
+                \draw[thin, gray!70!black] (1.0, -0.06) -- (1.05, -0.52);
+                \node[font=\tiny, anchor=north, align=center, inner sep=1pt] at (1.05, -0.52) {Perihelion\\$r_{\min} = a(1-e)$};
+                \draw[<->, thin, gray!75!black] (-4.2, -2.28) -- (-1.6, -2.28) node[midway, below, font=\tiny, black] {$a$};
+                \draw[dotted, gray!65] (-4.2, 0) -- (-4.2, -2.35);
+                \draw[dotted, gray!65] (-1.6, 0) -- (-1.6, -2.35);
+            \end{tikzpicture}
+            \vspace{0.3em}
+
+            \scriptsize
+            Eccentric bound orbit around central mass $M$ at the origin; Virial Theorem ($n = -1$) gives $E = -\langle T\rangle = \frac{1}{2}\langle V\rangle < 0$.
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Kepler: Radial Phase Space, Benchmark Setup, and Invariants}
+    \begin{columns}[T]
+        \begin{column}{0.53\textwidth}
+            \centering
+            \begin{tikzpicture}
+            \begin{axis}[
+                width=0.96\textwidth,
+                height=0.70\textwidth,
+                xmin=0.35, xmax=4.5, ymin=-1.45, ymax=1.45,
+                xlabel={$r$}, ylabel={$p_r$},
+                title={Reduced Radial Phase Space ($m = \mu = L_z = 1$)},
+                title style={font=\scriptsize},
+                label style={font=\scriptsize},
+                tick label style={font=\tiny},
+                colormap/viridis, point meta min=0, point meta max=3.5,
+                colorbar, colorbar style={width=2.5mm, tick label style={font=\tiny}, ylabel={$\|\dot{\mathbf{z}}\|$}, ylabel style={font=\tiny}},
+                axis line style={gray!70}, tick style={gray!70}, clip=true
+            ]
+                \draw[gray!40, thin] (axis cs:0.35,0) -- (axis cs:4.5,0);
+                \pgfplotsinvokeforeach{0.18, 0.38, 0.58, 0.78, 0.92}{
+                    \addplot[
+                        mesh, line width=0.7pt, domain=-150:150, samples=90, variable=\t,
+                        point meta={sqrt((#1*sin(\t))^2 + (#1*cos(\t)*(1 + #1*cos(\t))^2)^2)}
+                    ] ({1/(1 + #1*cos(\t))}, {#1*sin(\t)});
+                    \keplerarrow{#1}{-60}
+                    \keplerarrow{#1}{60}
+                }
+                % Parabolic separatrix (E = 0, e = 1)
+                \addplot[black, dashed, line width=0.85pt, domain=-142:142, samples=80, variable=\t] ({1/(1 + cos(\t))}, {sin(\t)});
+                % Unbound hyperbolic escapes
+                \pgfplotsinvokeforeach{1.15, 1.32}{
+                    \addplot[
+                        mesh, line width=0.7pt, domain=-130:130, samples=85, variable=\t,
+                        point meta={sqrt((#1*sin(\t))^2 + (#1*cos(\t)*(1 + #1*cos(\t))^2)^2)}
+                    ] ({1/(1 + #1*cos(\t))}, {#1*sin(\t)});
+                    \keplerarrow{#1}{-50}
+                    \keplerarrow{#1}{50}
+                }
+                \addplot[only marks, mark=*, mark size=2.2pt, color=red!85!black, mark options={draw=white, line width=0.4pt}] coordinates {(1,0)};
+            \end{axis}
+            \end{tikzpicture}
+        \end{column}
+        \begin{column}{0.45\textwidth}
+            \scriptsize
+            \begin{block}{Benchmark ($m = \mu = a = 1$, $e = 0.6$)}
+                Initialized at perihelion ($r_{\min} = 0.4$, $r_{\max} = 1.6$):
+                \begin{gather*}
+                    \mathbf{r}_0 = (0.4, 0), \qquad \mathbf{p}_0 = (0, 2.0), \\
+                    T = 2\pi, \qquad E_0 = -0.5.
+                \end{gather*}
+                Gravitational force is \textbf{$16\times$ stronger} at perihelion than aphelion, acting as a sharp impulse each orbit. Exact $\mathbf{r}_{\text{exact}}(t)$ is computed via Newton--Raphson on Kepler's equation ($10^{-14}$ tol.).
+            \end{block}
+            \begin{block}{Geometric Invariants Tracked}
+                \begin{itemize}\setlength{\itemsep}{1pt}
+                    \item \textbf{Angular Momentum:} $L_z = x p_y - y p_x$ (quadratic invariant $\implies$ conserved to $\sim 10^{-15}$ by symplectic schemes).
+                    \item \textbf{Laplace--Runge--Lenz Vector:} $\mathbf{A} = \mathbf{p}\times\mathbf{L} - \mu\mathbf{r}/\|\mathbf{r}\|$; drift in $\varpi = \operatorname{atan2}(A_y, A_x)$ measures artificial perihelion precession.
                 \end{itemize}
             \end{block}
         \end{column}
     \end{columns}
 \end{frame}
 
-\subsection{Short-Term and Long-Term Orbital Benchmarks}
-\begin{frame}{Kepler: 10-Orbit Comparison (All Four Integrators)}
+\subsection{Short-Term, Long-Term, and Individual Benchmarks}
+\begin{frame}{Kepler: 10-Orbit Short-Term Comparison ($200$ Steps/Orbit)}
     \centering
-    \includegraphics[width=0.96\textwidth, height=0.63\textheight, keepaspectratio]{kepler_all_10orbits.png}\\[0.2em]
+    \includegraphics[width=0.95\textwidth, height=0.56\textheight, keepaspectratio]{kepler_all_10orbits.png}\\[0.2em]
     \footnotesize
-    Over 10 orbits ($200$ steps/orbit), Explicit Euler absorbs large energy kicks at perihelion and rapidly escapes.
+    Explicit Euler overshoots the high-curvature perihelion arc, absorbing positive kicks in $E$ and $L_z$ until it escapes. RK4 looks exact over 10 orbits; Symplectic Euler stays bound with visible perihelion energy spikes and apsidal rotation; Velocity Verlet cuts both by $\sim 10\times$ at the same cost.
 \end{frame}
 
-\begin{frame}{Kepler: 5-Orbit Interactive Animation}
+\begin{frame}{Kepler: Interactive 2$\times$2 Orbital Animation ($a = 1.0$, $e = 0.6$)}
     \centering
-    \animategraphics[loop, controls, height=0.60\textheight]{15}{frames/kepler/frame_}{000}{049}\\[0.2em]
+    \animategraphics[loop, controls, height=0.58\textheight]{15}{../../output/frames/kepler/frame_}{000}{199}\\[0.2em]
     \footnotesize
-    Synchronized orbital motion and relative energy error over 5 revolutions ($a = 1.0$, $e = 0.6$).
+    200-frame animation with two-stage time sampling (open in Adobe Acrobat Reader): contrasts Explicit Euler's early escape, Symplectic Euler's symmetric rosette precession, Velocity Verlet's closed ellipse, and RK4's gradual inward spiral.
 \end{frame}
 
-\begin{frame}{Kepler: 200-Orbit Long-Term Stability Benchmark}
+\begin{frame}{Kepler: 200-Orbit Long-Term Stability Benchmark ($100$ Steps/Orbit)}
     \centering
-    \includegraphics[width=0.96\textwidth, height=0.63\textheight, keepaspectratio]{kepler_long_200orbits.png}\\[0.2em]
-    \footnotesize
-    Over 200 orbits ($100$ steps/orbit), RK4 loses energy and $L_z$ monotonically, while both symplectic schemes conserve $L_z$ to machine precision and bound energy error.
+    \includegraphics[width=0.95\textwidth, height=0.54\textheight, keepaspectratio]{kepler_long_200orbits.png}\\[0.2em]
+    \scriptsize
+    Over 200 revolutions, rankings reverse: RK4 suffers stair-stepped secular decay in $E(t)$ and $L_z(t)$ at every perihelion passage, shrinking $a = -\mu/(2E)$. Both symplectic schemes bound $E$ with zero drift and conserve $L_z$ to machine precision ($\sim 10^{-15}$). Because $\tilde{H}$ breaks exact $1/r$ symmetry, $\varpi(t)$ precesses linearly,rapidly at $\mathcal{O}(h)$ for Symplectic Euler, and strongly suppressed at $\mathcal{O}(h^2)$ for Velocity Verlet.
 \end{frame}
 
 \begin{frame}{Kepler: Global Convergence and Individual Orbital Portraits}
     \begin{columns}[T]
         \begin{column}{0.48\textwidth}
             \centering
-            \includegraphics[width=\textwidth, height=0.56\textheight, keepaspectratio]{kepler_convergence.png}\\[0.2em]
+            \includegraphics[width=\textwidth, height=0.52\textheight, keepaspectratio]{kepler_convergence.png}\\[0.2em]
             \scriptsize
-            Two-orbit log-log global Euclidean position error scaling.
+            \textbf{2-Orbit Global Convergence ($N \in \{500, \dots, 8000\}$):} Confirms $\mathcal{O}(h)$, $\mathcal{O}(h^2)$, and $\mathcal{O}(h^4)$ slopes; RK4 leads by orders of magnitude on short horizons.
         \end{column}
         \begin{column}{0.48\textwidth}
             \centering
-            \includegraphics[width=\textwidth, height=0.56\textheight, keepaspectratio]{kepler_individual_orbits.png}\\[0.2em]
+            \includegraphics[width=\textwidth, height=0.52\textheight, keepaspectratio]{kepler_individual_orbits.png}\\[0.2em]
             \scriptsize
-            200-orbit portraits: Symplectic Euler rosette precession, Verlet's tight ellipse, and RK4's inward spiral.
+            \textbf{200-Orbit Portraits:} Explicit Euler escapes; Symplectic Euler stays confined in an annular rosette; RK4 spirals inward; Velocity Verlet hugs the true analytical ellipse.
         \end{column}
     \end{columns}
 \end{frame}
 
 % ==============================================================================
-\section[Pendulum]{System 3: Nonlinear Pendulum}
+\section[Pendulum]{System III: Nonlinear Pendulum}
 % ==============================================================================
 
-\subsection{Phase-Space Topology and Separatrix}
-\begin{frame}{Nonlinear Pendulum: Saddle Points and the Separatrix}
-    \small
-    From $L = \frac{1}{2}ml^2\dot{\phi}^2 + mgl\cos\phi$ and $p = ml^2\dot{\phi}$, the Hamiltonian and equations of motion ($m = l = \omega_0 = 1$) are:
-    \[
-        H(\phi, p) = \frac{p^2}{2} - \omega_0^2\cos\phi, \qquad \dot{\phi} = p, \qquad \dot{p} = -\omega_0^2\sin\phi.
-    \]
+\subsection{Hamiltonian Formulation and Phase-Space Topology}
+\begin{frame}{Nonlinear Pendulum: Hamiltonian and Exact Elliptic Period}
+    \scriptsize
     \begin{columns}[T]
-        \begin{column}{0.48\textwidth}
-            \begin{block}{Separatrix Boundary}
-                Unstable saddle points occur at $\phi = (2k+1)\pi$, $p = 0$ with $E_{\text{sep}} = +\omega_0^2$:
-                \[
-                    p = \pm 2\omega_0 \cos\!\left(\frac{\phi}{2}\right).
-                \]
-                Separates bounded libration ($E < \omega_0^2$) from unbounded rotation ($E > \omega_0^2$) \cite{msu_ws13}.
+        \begin{column}{0.58\textwidth}
+            \begin{block}{Four-Stage Construction}
+                With $x = l\sin\phi$, $y = -l\cos\phi$, $L = \frac{1}{2}ml^2\dot{\phi}^2 + mgl\cos\phi$ and $p = ml^2\dot{\phi}$ yield:
+                \begin{gather*}
+                    H(\phi, p) = \frac{p^2}{2ml^2} - mgl\cos\phi, \\
+                    \dot{\phi} = \frac{p}{ml^2}, \qquad \dot{p} = -mgl\sin\phi.
+                \end{gather*}
             \end{block}
-        \end{column}
-        \begin{column}{0.48\textwidth}
-            \begin{block}{Exact Nonlinear Period}
-                Released from rest at $\phi_0 \in (0, \pi)$:
+            \vspace{-0.2em}
+            \begin{block}{Exact Nonlinear Period (Reduced Units $m = l = \omega_0 = 1$)}
+                Released from rest at $\phi_0 \in (0, \pi)$, energy conservation gives the exact period via the complete elliptic integral $K$:
                 \[
                     T = \frac{4}{\omega_0} K(k^2), \qquad k = \sin\!\left(\frac{\phi_0}{2}\right).
                 \]
-                As $\phi_0 \to \pi$, $k \to 1$ and $T$ diverges, making near-separatrix motion acutely sensitive to energy error.
+                As $\phi_0 \to \pi$, $k \to 1$ and $T$ diverges logarithmically; the bob lingers near the inverted equilibrium where dynamics are exponentially sensitive to tiny energy errors.
             \end{block}
+        \end{column}
+        \begin{column}{0.39\textwidth}
+            \centering
+            \vspace{0.5em}
+            \begin{tikzpicture}[scale=0.82, >=Stealth]
+                \fill[gray!18] (-1.5, 0) rectangle (1.5, 0.20);
+                \draw[thick, gray!75!black] (-1.5, 0) -- (1.5, 0);
+                \draw[dashed, gray!70] (0, 0) -- (0, -2.85);
+                \draw[blue!60!black, dashed, thick] (-125:2.5) arc (-125:-35:2.5);
+                \coordinate (O) at (0, 0);
+                \coordinate (B) at (-55:2.5);
+                \draw[very thick, black!85] (O) -- (B) node[midway, above right=1pt, font=\scriptsize] {$l$};
+                \filldraw[fill=gray!30, draw=black, thick] (O) circle (2.4pt);
+                \draw[thick, gray!80!black] (0, -0.72) arc (-90:-55:0.72);
+                \node[font=\scriptsize] at (-72.5:0.98) {$\phi$};
+                \draw[->, thick, red!75!black] (B) -- ++(0, -0.95) node[right=2pt, font=\scriptsize] {$m\mathbf{g}$};
+                \draw[->, thick, blue!75!black] (B) -- ++(0.80, 0.56) node[above right=1pt, font=\scriptsize] {$\mathbf{p}$};
+                \filldraw[fill=blue!20, draw=blue!70!black, thick] (B) circle (4.2pt);
+                \node[below left=3pt, font=\scriptsize] at (B) {$m$};
+            \end{tikzpicture}
+            \vspace{0.3em}
+
+            \scriptsize
+            Planar nonlinear pendulum; exact reference trajectories $\phi(t), p(t)$ are evaluated using SciPy's elliptic functions.
         \end{column}
     \end{columns}
 \end{frame}
 
-\subsection{Near-Separatrix Stress Test}
-\begin{frame}{Pendulum: Near-Separatrix Diagnostics ($\phi_0 = 0.95\pi$, $3T$)}
-    \centering
-    \includegraphics[width=0.96\textwidth, height=0.63\textheight, keepaspectratio]{pendulum_separatrix.png}\\[0.2em]
-    \footnotesize
-    Explicit Euler injects enough artificial energy on its first swing to cross $E_{\text{sep}} = 1$, triggering an unphysical transition into rotation.
+\begin{frame}[fragile]{Pendulum: Phase-Space Topology and Near-Separatrix Setup}
+    \begin{columns}[T]
+        \begin{column}{0.55\textwidth}
+            \centering
+            \begin{tikzpicture}
+            \begin{axis}[
+                width=0.96\textwidth,
+                height=0.68\textwidth,
+                xmin=-4.2, xmax=4.2, ymin=-3.2, ymax=3.2,
+                xtick={-3.14159, -1.57080, 0, 1.57080, 3.14159},
+                xticklabels={$-\pi$, $-\frac{\pi}{2}$, $0$, $\frac{\pi}{2}$, $\pi$},
+                xlabel={Angle $\phi$ (rad)}, ylabel={$p$},
+                title={Nonlinear Pendulum Phase Space ($m = l = \omega_0 = 1$)},
+                title style={font=\scriptsize},
+                label style={font=\scriptsize},
+                tick label style={font=\tiny},
+                colormap/viridis, point meta min=0, point meta max=3.2,
+                colorbar, colorbar style={width=2.5mm, tick label style={font=\tiny}, ylabel={$\|\dot{\mathbf{z}}\|$}, ylabel style={font=\tiny}},
+                axis line style={gray!70}, tick style={gray!70}, clip=true
+            ]
+                \draw[gray!40, thin] (axis cs:-4.2,0) -- (axis cs:4.2,0);
+                \draw[gray!40, thin] (axis cs:0,-3.2) -- (axis cs:0,3.2);
+                % Libration orbits
+                \pgfplotsinvokeforeach{0.22, 0.44, 0.66, 0.84, 0.96}{
+                    \addplot[
+                        mesh, line width=0.6pt, domain=0:360, samples=80, variable=\t,
+                        point meta={sqrt((2*#1*cos(\t))^2 + (2*#1*sin(\t)*sqrt(max(0, 1 - (#1*sin(\t))^2)))^2)}
+                    ] ({2*asin(#1*sin(\t))*pi/180}, {2*#1*cos(\t)});
+                }
+                \pgfplotsinvokeforeach{0.44, 0.84}{
+                    \pendarrow{0}{2*#1}
+                    \pendarrow{0}{-2*#1}
+                }
+                % Adjacent cells
+                \pgfplotsinvokeforeach{0.45, 0.78}{
+                    \addplot[mesh, line width=0.55pt, domain=0:360, samples=60, variable=\t,
+                        point meta={sqrt((2*#1*cos(\t))^2 + (2*#1*sin(\t)*sqrt(max(0, 1 - (#1*sin(\t))^2)))^2)}]
+                        ({2*pi + 2*asin(#1*sin(\t))*pi/180}, {2*#1*cos(\t)});
+                    \addplot[mesh, line width=0.55pt, domain=0:360, samples=60, variable=\t,
+                        point meta={sqrt((2*#1*cos(\t))^2 + (2*#1*sin(\t)*sqrt(max(0, 1 - (#1*sin(\t))^2)))^2)}]
+                        ({-2*pi + 2*asin(#1*sin(\t))*pi/180}, {2*#1*cos(\t)});
+                }
+                % Separatrix (E = 1)
+                \addplot[black, dashed, line width=0.9pt, domain=-245:245, samples=100, variable=\t] ({\t*pi/180}, {2*abs(cos(\t/2))});
+                \addplot[black, dashed, line width=0.9pt, domain=-245:245, samples=100, variable=\t] ({\t*pi/180}, {-2*abs(cos(\t/2))});
+                \pendarrow{-80}{2*cos(-40)}
+                \pendarrow{80}{-2*cos(40)}
+                % Rotational orbits
+                \pgfplotsinvokeforeach{1.15, 1.55, 2.20, 3.20, 4.50}{
+                    \addplot[mesh, line width=0.6pt, domain=-245:245, samples=85, variable=\t,
+                        point meta={sqrt(2*(#1 + cos(\t)) + sin(\t)^2)}] ({\t*pi/180}, {sqrt(2*(#1 + cos(\t)))});
+                    \addplot[mesh, line width=0.6pt, domain=-245:245, samples=85, variable=\t,
+                        point meta={sqrt(2*(#1 + cos(\t)) + sin(\t)^2)}] ({\t*pi/180}, {-sqrt(2*(#1 + cos(\t)))});
+                }
+                \pendarrow{0}{sqrt(2*(1.55 + 1))}
+                \pendarrow{0}{-sqrt(2*(1.55 + 1))}
+                % Fixed points
+                \addplot[only marks, mark=*, mark size=2.2pt, color=red!85!black, mark options={draw=white, line width=0.4pt}] coordinates {(0,0)};
+                \addplot[only marks, mark=diamond*, mark size=2.8pt, color=black, mark options={draw=white, line width=0.4pt}] coordinates {(-3.14159,0) (3.14159,0)};
+            \end{axis}
+            \end{tikzpicture}
+        \end{column}
+        \begin{column}{0.43\textwidth}
+            \scriptsize
+            \begin{block}{Separatrix Boundary ($E_{\text{sep}} = +\omega_0^2$)}
+                Unstable hyperbolic saddle points at $(\pm\pi, 0)$ (diamonds) are connected by the homoclinic separatrix
+                \[
+                    p = \pm 2\omega_0 \cos\!\left(\frac{\phi}{2}\right),
+                \]
+                dividing bounded \textbf{libration} ($E < 1$) from continuous \textbf{rotation} ($E > 1$)~\cite{msu_ws13}.
+            \end{block}
+            \begin{alertblock}{Near-Separatrix Stress Test}
+                Released from rest at $\phi_0 = 0.95\pi$ ($3T$, $N = 600$):
+                \begin{gather*}
+                    E_0 = -\cos(0.95\pi) \approx 0.9877, \\
+                    \Delta E = E_{\text{sep}} - E_0 \approx 0.0123.
+                \end{gather*}
+                Any spurious positive energy drift $>0.0123$ pushes the trajectory across the separatrix into unphysical rotation.
+            \end{alertblock}
+        \end{column}
+    \end{columns}
 \end{frame}
 
-\begin{frame}{Pendulum: Interactive Near-Separatrix Animation}
+\subsection{Near-Separatrix Stress Test and Diagnostics}
+\begin{frame}{Pendulum: Near-Separatrix Diagnostics ($\phi_0 = 0.95\pi$, $3T$, $N = 600$)}
     \centering
-    \animategraphics[loop, controls, height=0.60\textheight]{15}{frames/pendulum/frame_}{000}{049}\\[0.2em]
+    \includegraphics[width=0.92\textwidth, height=0.56\textheight, keepaspectratio]{pendulum_separatrix.png}\\[0.2em]
     \footnotesize
-    Two-period animation of bob motion, angle, phase-space separatrix, and total energy ($\phi_0 = 0.95\pi$).
+    Explicit Euler injects $>0.0123$ artificial energy on its very first downswing, crossing $E_{\text{sep}} = 1$ into unbounded rotation. Symplectic Euler, Velocity Verlet, and RK4 all remain cleanly bound below $E_{\text{sep}}$, with Verlet suppressing bottom-swing energy spikes by $\sim 100\times$ vs.\ Symplectic Euler.
 \end{frame}
 
-\begin{frame}{Pendulum: Convergence and Individual Phase Portraits}
+\begin{frame}{Pendulum: Interactive 2-Period Near-Separatrix Animation}
+    \centering
+    \animategraphics[loop, controls, height=0.58\textheight]{15}{../../output/frames/pendulum/frame_}{000}{199}\\[0.2em]
+    \footnotesize
+    200-frame animation linking bob motion, angle $\phi(t)$, phase-space trajectory, and total energy (open in Adobe Acrobat Reader): Explicit Euler whips continuously over the top, whereas both symplectic schemes and RK4 reverse cleanly before $\pm\pi$.
+\end{frame}
+
+\begin{frame}{Pendulum: Global Convergence and Individual Phase Portraits}
     \begin{columns}[T]
         \begin{column}{0.48\textwidth}
             \centering
-            \includegraphics[width=\textwidth, height=0.56\textheight, keepaspectratio]{pendulum_convergence.png}\\[0.2em]
+            \includegraphics[width=\textwidth, height=0.52\textheight, keepaspectratio]{pendulum_convergence.png}\\[0.2em]
             \scriptsize
-            Log-log global angle error scaling at moderate amplitude ($\phi_0 = 2.0\text{ rad}$).
+            \textbf{Moderate-Amplitude Convergence ($\phi_0 = 2.0\text{ rad}$, $t \in [0,20]$):} Empirical slopes verify $\mathcal{O}(h)$, $\mathcal{O}(h^2)$, and $\mathcal{O}(h^4)$ scaling against exact elliptic functions.
         \end{column}
         \begin{column}{0.48\textwidth}
             \centering
-            \includegraphics[width=\textwidth, height=0.56\textheight, keepaspectratio]{pendulum_individual_phase.png}\\[0.2em]
+            \includegraphics[width=\textwidth, height=0.52\textheight, keepaspectratio]{pendulum_individual_phase.png}\\[0.2em]
             \scriptsize
-            Individual portraits: Symplectic Euler \& Verlet remain librational; RK4 gradually damps inward.
+            \textbf{Near-Separatrix Portraits:} Explicit Euler escapes into open rotational waves; Symplectic Euler stays librational with $\mathcal{O}(h)$ contour distortion; Verlet traces a crisp closed loop; RK4 is accurate over $3T$ but damps inward on longer horizons.
         \end{column}
     \end{columns}
 \end{frame}
 
 % ==============================================================================
-\section[Applications]{Real-World Applications and Synthesis}
+\section[Applications]{Real-World Application and Synthesis}
 % ==============================================================================
 
 \subsection{Beam Dynamics at FRIB}
-\begin{frame}{Real-World Relevance: Beam Dynamics and Storage Rings}
-    \footnotesize
+\begin{frame}{Real-World Application: Beam Dynamics and Accelerator Physics}
+    \scriptsize
+    In accelerators like FRIB, transverse motion through conservative magnets is Hamiltonian in path length $s$~\cite{berz2014}:
+    \[
+        H_{\perp}(x, p_x; s) = \underbrace{\frac{p_x^2}{2}}_{H_{\text{drift}}} + \underbrace{\frac{1}{2}K(s)x^2 + \frac{1}{6}S(s)x^3 + \cdots}_{H_{\text{kick}}},
+    \]
+    with linear quadrupole focusing $K(s)$ (betatron oscillations) and nonlinear sextupole correction $S(s)$.
+    \vspace{0.25em}
+
+    {\centering
+    \begin{tikzpicture}[scale=0.50, >=Stealth]
+        \begin{scope}[shift={(0,0)}]
+            \draw[->, gray!70] (-1.65, 0) -- (1.65, 0) node[right, font=\tiny, black] {$x$};
+            \draw[->, gray!70] (0, -1.25) -- (0, 1.25) node[above, font=\tiny, black] {$p_x$};
+            \filldraw[fill=blue!18, draw=blue!75!black, thick] (0,0) ellipse (1.05 and 0.55);
+            \node[font=\tiny\bfseries, align=center] at (0, -1.55) {Initial Beam ($\text{Area} = \pi\varepsilon_0$)};
+        \end{scope}
+        \draw[->, thick, black!75] (1.95, 0.20) -- (3.05, 0.20) node[midway, above, font=\tiny] {Symplectic};
+        \node[font=\tiny, gray!70!black] at (2.5, -0.05) {($\det M = 1$)};
+        \begin{scope}[shift={(4.9,0)}]
+            \draw[->, gray!70] (-1.65, 0) -- (1.65, 0) node[right, font=\tiny, black] {$x$};
+            \draw[->, gray!70] (0, -1.25) -- (0, 1.25) node[above, font=\tiny, black] {$p_x$};
+            \draw[dashed, gray!55] (0,0) ellipse (1.05 and 0.55);
+            \begin{scope}[rotate=36]
+                \filldraw[fill=teal!20, draw=teal!75!black, thick] (0,0) ellipse (1.28 and 0.45);
+            \end{scope}
+            \node[font=\tiny\bfseries, align=center] at (0, -1.55) {Drift-Kick / Verlet (Emittance Preserved)};
+        \end{scope}
+        \node[font=\tiny, gray!70!black] at (7.45, 0.05) {vs.};
+        \begin{scope}[shift={(9.85,0)}]
+            \draw[->, gray!70] (-1.65, 0) -- (1.65, 0) node[right, font=\tiny, black] {$x$};
+            \draw[->, gray!70] (0, -1.25) -- (0, 1.25) node[above, font=\tiny, black] {$p_x$};
+            \begin{scope}[rotate=36]
+                \filldraw[fill=red!12, draw=red!75!black, thick, dashed] (0,0) ellipse (1.58 and 0.68);
+                \draw[gray!65, dotted, thick] (0,0) ellipse (1.28 and 0.45);
+                \filldraw[fill=orange!25, draw=orange!80!black, thick] (0,0) ellipse (0.86 and 0.30);
+            \end{scope}
+            \node[font=\tiny, red!75!black] at (0.95, 1.05) {Euler};
+            \node[font=\tiny, orange!80!black] at (-0.85, -0.82) {RK4};
+            \node[font=\tiny\bfseries, align=center] at (0, -1.55) {Non-Symplectic (Spurious Growth / Decay)};
+        \end{scope}
+    \end{tikzpicture}\par}
+    \vspace{0.15em}
     \begin{columns}[T]
-        \begin{column}{0.51\textwidth}
-            \begin{block}{Hamiltonian Transport in Accelerators}
-                Charged-particle beams in magnetic transport lines, linacs, and storage rings (such as at FRIB) evolve under a Hamiltonian where path length $s$ plays the role of time \cite{berz2014}.
-                \vspace{0.3em}
-                \begin{itemize}
-                    \item \textbf{Emittance Conservation:} By Liouville's Theorem, the 6D phase-space volume (beam emittance) is conserved through conservative magnetic optics.
-                    \item \textbf{Multi-Turn Tracking:} Over $10^6$--$10^9$ turns, even tiny RK4 contraction causes artificial emittance damping or fake beam loss.
-                \end{itemize}
+        \begin{column}{0.48\textwidth}
+            \begin{block}{\scriptsize Multi-Turn Tracking ($10^6$--$10^9$ Turns)}
+                Liouville's Theorem enforces Courant--Snyder \textbf{beam emittance} conservation. Over millions of turns, RK4 contraction produces fake damping or masks instabilities.
             \end{block}
         \end{column}
-        \begin{column}{0.45\textwidth}
-            \begin{alertblock}{Why Symplectic Tracking Matters}
-                Just as Explicit Euler crossed the pendulum separatrix, non-symplectic tracking near nonlinear magnetic resonances can artificially push particles outside the \textbf{dynamic aperture}.
+        \begin{column}{0.48\textwidth}
+            \begin{alertblock}{\scriptsize Dynamic Aperture \& Drift-Kick Maps}
+                Near nonlinear multipole resonances (analogous to the pendulum separatrix), non-symplectic energy drift causes fake particle loss. Production codes use symplectic \textbf{drift-kick-drift} maps generalizing Velocity Verlet~\cite{berz2014}.
             \end{alertblock}
-            \vspace{0.2em}
-            \begin{block}{Drift-Kick Splitting}
-                Accelerator codes model magnets as symplectic drift-kick maps (generalizations of Velocity Verlet) to preserve phase-space structure \cite{berz2014}.
-            \end{block}
         \end{column}
     \end{columns}
 \end{frame}
 
-\subsection{Cross-System Synthesis and Conclusions}
-\begin{frame}{Cross-System Comparison of Integrator Behavior}
+\subsection{Cross-System Synthesis and Conclusion}
+\begin{frame}{Cross-System Synthesis and Conclusion}
     \centering
     \scriptsize
     \setlength{\tabcolsep}{4pt}
-    \begin{tabular}{@{}p{2.1cm}p{3.0cm}p{4.0cm}p{3.6cm}@{}}
+    \begin{tabular}{@{}p{0.15\linewidth}p{0.21\linewidth}p{0.29\linewidth}p{0.26\linewidth}@{}}
     \toprule
     \textbf{System} & \textbf{Explicit Euler} & \textbf{Symplectic Euler / Verlet} & \textbf{Classical RK4} \\
     \midrule
-    SHO ($h = 0.1$) & Exact $(1+\omega^2 h^2)^n E_0$ blow-up. & Exact shadow ellipses $\tilde{H}_{\text{SE}}$ (tilted) and $\tilde{H}_{\text{VV}}$ (symmetric). & High short-term precision; damped-like $(1-\frac{1}{72}(\omega h)^6)$ decay. \\
+    SHO ($h = 0.1$) & Exact $E_n = (1+\omega^2 h^2)^n E_0$ blow-up. & Exact shadow ellipses $\tilde{H}_{\text{SE}}$ (tilted) and $\tilde{H}_{\text{VV}}$ (symmetric). & High short-term precision; secular $(1-\frac{1}{72}(\omega h)^6)$ energy decay. \\
     \addlinespace
-    Kepler ($e = 0.6$) & Rapid outward spiral and escape. & Machine-precision $L_z$; bounded $E$; Verlet suppresses LRL precession. & Accurate over $\sim 10$ orbits; secular $E, L_z$ decay and inward spiral over 200 orbits. \\
+    Kepler ($e = 0.6$) & Rapid outward spiral and early orbital escape. & Machine-precision $L_z$; bounded $E$; Verlet suppresses LRL precession. & Accurate over $\sim 10$ orbits; secular $E, L_z$ decay and inward spiral over 200 orbits. \\
     \addlinespace
-    Pendulum ($\phi_0 = 0.95\pi$) & Crosses $E_{\text{sep}}$ at saddle point into rotation. & Respects separatrix boundary; remains in bounded libration. & Low short-term phase error; long-term amplitude damping. \\
+    Pendulum ($\phi_0 = 0.95\pi$) & Crosses $E_{\text{sep}}$ at saddle point into unphysical rotation. & Respects separatrix topology; remains in bounded libration. & Low short-term phase error; gradual long-term amplitude damping. \\
     \bottomrule
     \end{tabular}
-    \vspace{0.4em}
+    \vspace{0.35em}
     \begin{block}{Key Takeaway}
-        Local truncation order alone is insufficient for conservative mechanics. At equal cost (4 force evals/step), running \textbf{Velocity Verlet} at $h/4$ cuts its energy error by $16\times$ while preserving exact phase-space geometry, angular momentum, and long-term stability.
+        Local truncation order alone is an incomplete measure of numerical fidelity for conservative classical mechanics. At equal computational cost (4 force evaluations per step), running \textbf{Velocity Verlet} at step size $h/4$ reduces its energy error by a factor of $16$ while preserving phase-space volume, exact angular momentum, separatrix boundaries, and long-time virial behavior.
     \end{block}
 \end{frame}
 
 \subsection{References}
 \begin{frame}{References}
     \scriptsize
-    \begin{thebibliography}{5}
+    \begin{thebibliography}{6}
+    \setlength{\itemsep}{2pt}
 
     \bibitem{goldstein2002}
     H.~Goldstein, C.~Poole, and J.~Safko,
@@ -510,6 +1039,11 @@ for i in range(1, num_steps):
     \textit{PHY422/820: Classical Mechanics, Worksheet \#13: Hamiltonian Mechanics},
     Department of Physics and Astronomy, Michigan State University (Fall 2026).
 
+    \bibitem{msu_ws14}
+    H.~Hergert (course instructed by S.~Lund),
+    \textit{PHY422/820: Classical Mechanics, Worksheet \#14: Canonical Transformations, Poisson Brackets, and Liouville's Theorem},
+    Department of Physics and Astronomy, Michigan State University (Fall 2026).
+
     \bibitem{newman2012}
     M.~Newman,
     \textit{Computational Physics},
@@ -521,6 +1055,30 @@ for i in range(1, num_steps):
     CRC Press, Boca Raton (2014).
 
     \end{thebibliography}
+\end{frame}
+
+% Closing Thank You Slide
+\begin{frame}[plain]
+    \vfill
+    \begin{center}
+        \begin{minipage}{0.84\textwidth}
+            \begin{block}{Thank You, Steve!}
+                \vspace{0.5em}
+                Thank you for an amazing course and a truly great semester.
+
+                \vspace{0.6em}
+                Even with all the challenges along the way,which are the best part of a course like this,I had a lot of fun throughout the semester. I learned far more from you and from this class than I had expected going in.
+
+                \vspace{0.6em}
+                Thank you for your guidance, energy, and teaching!
+                \vspace{0.4em}
+            \end{block}
+            \vspace{1.0em}
+            {\large\bfseries Questions?}\\[0.8em]
+            {\footnotesize\textit{Full derivations and diagnostics are in the accompanying report; please reach out anytime if you would like access to the GitHub repository.}}
+        \end{minipage}
+    \end{center}
+    \vfill
 \end{frame}
 
 \end{document}
